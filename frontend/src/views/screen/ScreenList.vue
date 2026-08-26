@@ -141,10 +141,10 @@
 
               <!-- 右上角多选勾选框 -->
               <div class="poster-checkbox" @click.stop="toggleSelectCard(record.id!)">
-                <input
-                  type="checkbox"
+                <a-checkbox
                   :checked="selectedKeys.includes(record.id!)"
-                  @change.stop="toggleSelectCard(record.id!)"
+                  @click.stop
+                  @change="toggleSelectCard(record.id!)"
                 />
               </div>
 
@@ -1028,12 +1028,22 @@ onMounted(() => {
   position: absolute;
   top: 8px;
   right: 8px;
-  z-index: 10;
-}
-.poster-checkbox input {
+  z-index: 15;
+  background: rgba(0, 20, 50, 0.75);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 4px;
+  padding: 3px 6px;
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  width: 16px;
-  height: 16px;
+  transition: all 0.2s;
+}
+.poster-checkbox:hover {
+  background: rgba(0, 20, 50, 0.95);
+  border-color: #00f0ff;
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
 }
 
 /* 悬浮操作按钮 */
