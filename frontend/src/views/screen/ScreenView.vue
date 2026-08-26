@@ -217,16 +217,22 @@ function handleBack() {
   router.push('/screen')
 }
 
+import { industryTemplates } from '@/components/screen/templates/industryTemplates'
+
 async function fetchScreen() {
   const idStr = route.params.id as string
+  const demoTemplate =
+    industryTemplates.find((t) => t.id === 'city-emergency-command') ||
+    industryTemplates[0]
+
   if (!idStr || idStr === 'demo') {
     screenData.value = {
-      name: '智慧数智物联综合态势中心',
+      name: demoTemplate ? demoTemplate.name : '智慧城市融合应急指挥调度中心',
       status: 'published',
-      width: 1920,
-      height: 1080,
-      bgColor: '#0a1a2e',
-      layout: getDefaultSevenSlots(),
+      width: demoTemplate?.width || 1920,
+      height: demoTemplate?.height || 1080,
+      bgColor: demoTemplate?.bgColor || '#061329',
+      layout: demoTemplate ? demoTemplate.layout : getDefaultSevenSlots(),
       version: 1,
     }
     loading.value = false
@@ -238,15 +244,17 @@ async function fetchScreen() {
     const res = await getScreenDetail(Number(idStr))
     screenData.value = res
   } catch {
+    // 若指定 ID 大屏不存在，自动无缝降级并展示全功能演示模版
     screenData.value = {
-      name: '智慧数字孪生综合大屏',
+      name: demoTemplate ? demoTemplate.name : '智慧城市融合应急指挥调度中心',
       status: 'published',
-      width: 1920,
-      height: 1080,
-      bgColor: '#0a1a2e',
-      layout: getDefaultSevenSlots(),
+      width: demoTemplate?.width || 1920,
+      height: demoTemplate?.height || 1080,
+      bgColor: demoTemplate?.bgColor || '#061329',
+      layout: demoTemplate ? demoTemplate.layout : getDefaultSevenSlots(),
       version: 1,
     }
+    message.info('未找到指定大屏记录，已为您自动加载全功能演示大屏')
   } finally {
     loading.value = false
   }

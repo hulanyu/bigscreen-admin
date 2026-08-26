@@ -812,7 +812,11 @@ function handlePreview(record: ScreenPage) {
 }
 
 function handlePreviewDemo() {
-  window.open('/screen/view/1', '_blank')
+  if (tableData.value && tableData.value.length > 0 && tableData.value[0].id) {
+    window.open(`/screen/view/${tableData.value[0].id}`, '_blank')
+  } else {
+    window.open('/screen/view/demo', '_blank')
+  }
 }
 
 function handleCopyScreenUrl(record: ScreenPage) {
