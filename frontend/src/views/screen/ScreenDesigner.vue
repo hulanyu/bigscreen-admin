@@ -34,10 +34,36 @@
 
       <div class="header-right">
         <a-space :size="10">
+          <!-- 切换网格布局结构 -->
+          <a-dropdown>
+            <a-button ghost style="color: #00f0ff; border-color: #00f0ff">
+              <template #icon><AppstoreOutlined /></template>
+              布局: {{ currentPreset.name }} <DownOutlined style="font-size: 10px; margin-left: 2px" />
+            </a-button>
+            <template #overlay>
+              <a-menu>
+                <a-menu-item
+                  v-for="preset in layoutPresets"
+                  :key="preset.id"
+                  @click="handleSwitchLayout(preset.id)"
+                >
+                  <span style="margin-right: 6px; font-size: 14px">{{ preset.icon }}</span>
+                  <span :style="{ fontWeight: layoutState.type === preset.id ? '700' : '500', color: layoutState.type === preset.id ? '#00f0ff' : 'inherit' }">
+                    {{ preset.name }}
+                  </span>
+                  <a-tag color="cyan" style="margin-left: 8px; font-size: 10px; line-height: 16px">
+                    {{ preset.slots.length }}插槽
+                  </a-tag>
+                </a-menu-item>
+              </a-menu>
+            </template>
+          </a-dropdown>
+
+          <!-- 行业模版套件 -->
           <a-dropdown>
             <a-button ghost style="color: #fa8c16; border-color: #fa8c16">
-              <template #icon><AppstoreOutlined /></template>
-              行业模版套件 <DownOutlined style="font-size: 10px; margin-left: 2px" />
+              <template #icon><RocketOutlined /></template>
+              行业模版 <DownOutlined style="font-size: 10px; margin-left: 2px" />
             </a-button>
             <template #overlay>
               <a-menu>
@@ -62,7 +88,7 @@
           </a-button>
           <a-button @click="handleResetPreset" ghost>
             <template #icon><ReloadOutlined /></template>
-            重置预设布局
+            重置预设
           </a-button>
           <a-button @click="handlePreview" ghost style="color: #00f0ff; border-color: #00f0ff">
             <template #icon><EyeOutlined /></template>
@@ -110,7 +136,7 @@
             <button
               class="add-slot-btn"
               @click="applyWidgetToActiveSlot(widget.type)"
-              :title="`应用到当前选中插槽 [${activeSlotKey ? slotNameMap[activeSlotKey] : '未选择'}]`"
+              :title="`应用到当前选中插槽 [${activeSlotKey ? currentSlotNameMap[activeSlotKey] : '未选择'}]`"
             >
               应用
             </button>
@@ -143,159 +169,301 @@
               :sub-title="screenInfo.description"
             />
 
-            <!-- 7 个插槽编辑栅格容器 -->
-            <div class="designer-slots-grid">
-              <!-- 左侧 3 插槽列 -->
-              <div class="slot-column side-column">
+            <!-- 动态插槽栅格画布 -->
+            <div class="designer-canvas-area">
+              <!-- 1. 经典七插槽 (3-1-3) -->
+              <div v-if="layoutState.type === 'classic-3-1-3'" class="designer-grid layout-classic-3-1-3">
+                <div class="slot-column side-col">
+                  <div
+                    v-for="pos in (['leftTop', 'leftMiddle', 'leftBottom'] as const)"
+                    :key="pos"
+                    :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                    :draggable="!!currentSlots[pos]"
+                    @click.stop="selectSlot(pos)"
+                    @dragstart="onSlotDragStart($event, pos)"
+                    @dragover.prevent="onSlotDragOver($event, pos)"
+                    @dragleave="onSlotDragLeave($event, pos)"
+                    @drop="onDropSlot($event, pos)"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                    <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>点击左侧物料填充或拖拽放置</span></div>
+                  </div>
+                </div>
+                <div class="slot-column center-col">
+                  <div
+                    :class="['slot-box center-cell', { active: activeSlotKey === 'center', 'drag-over': dragOverSlot === 'center', 'is-draggable': !!currentSlots['center'] }]"
+                    :draggable="!!currentSlots['center']"
+                    @click.stop="selectSlot('center')"
+                    @dragstart="onSlotDragStart($event, 'center')"
+                    @dragover.prevent="onSlotDragOver($event, 'center')"
+                    @dragleave="onSlotDragLeave($event, 'center')"
+                    @drop="onDropSlot($event, 'center')"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap['center'] }}</span></div>
+                    <ScreenCard v-if="currentSlots['center']" :title="currentSlots['center']?.props?.title || widgetRegistry[currentSlots['center']!.component]?.defaultTitle" @maximize="openSpotlight('center')">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot('center')" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots['center']!.component]?.component" :data="currentSlots['center']?.dataSource?.staticData" :config="currentSlots['center']?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>核心主插槽：点击左侧物料或拖拽放置</span></div>
+                  </div>
+                </div>
+                <div class="slot-column side-col">
+                  <div
+                    v-for="pos in (['rightTop', 'rightMiddle', 'rightBottom'] as const)"
+                    :key="pos"
+                    :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                    :draggable="!!currentSlots[pos]"
+                    @click.stop="selectSlot(pos)"
+                    @dragstart="onSlotDragStart($event, pos)"
+                    @dragover.prevent="onSlotDragOver($event, pos)"
+                    @dragleave="onSlotDragLeave($event, pos)"
+                    @drop="onDropSlot($event, pos)"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                    <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>点击左侧物料填充或拖拽放置</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. 双翼中核 (2-1-2) -->
+              <div v-else-if="layoutState.type === 'grid-2-1-2'" class="designer-grid layout-grid-2-1-2">
+                <div class="slot-column side-col-2">
+                  <div
+                    v-for="pos in (['leftTop', 'leftBottom'] as const)"
+                    :key="pos"
+                    :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                    :draggable="!!currentSlots[pos]"
+                    @click.stop="selectSlot(pos)"
+                    @dragstart="onSlotDragStart($event, pos)"
+                    @dragover.prevent="onSlotDragOver($event, pos)"
+                    @dragleave="onSlotDragLeave($event, pos)"
+                    @drop="onDropSlot($event, pos)"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                    <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>点击物料填充或拖拽放置</span></div>
+                  </div>
+                </div>
+                <div class="slot-column center-col-wide">
+                  <div
+                    :class="['slot-box center-cell', { active: activeSlotKey === 'center', 'drag-over': dragOverSlot === 'center', 'is-draggable': !!currentSlots['center'] }]"
+                    :draggable="!!currentSlots['center']"
+                    @click.stop="selectSlot('center')"
+                    @dragstart="onSlotDragStart($event, 'center')"
+                    @dragover.prevent="onSlotDragOver($event, 'center')"
+                    @dragleave="onSlotDragLeave($event, 'center')"
+                    @drop="onDropSlot($event, 'center')"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap['center'] }}</span></div>
+                    <ScreenCard v-if="currentSlots['center']" :title="currentSlots['center']?.props?.title || widgetRegistry[currentSlots['center']!.component]?.defaultTitle" @maximize="openSpotlight('center')">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot('center')" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots['center']!.component]?.component" :data="currentSlots['center']?.dataSource?.staticData" :config="currentSlots['center']?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>中央超大展区：拖入核心组件</span></div>
+                  </div>
+                </div>
+                <div class="slot-column side-col-2">
+                  <div
+                    v-for="pos in (['rightTop', 'rightBottom'] as const)"
+                    :key="pos"
+                    :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                    :draggable="!!currentSlots[pos]"
+                    @click.stop="selectSlot(pos)"
+                    @dragstart="onSlotDragStart($event, pos)"
+                    @dragover.prevent="onSlotDragOver($event, pos)"
+                    @dragleave="onSlotDragLeave($event, pos)"
+                    @drop="onDropSlot($event, pos)"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                    <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>点击物料填充或拖拽放置</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. 四等分矩阵 (2x2) -->
+              <div v-else-if="layoutState.type === 'grid-2x2'" class="designer-grid layout-grid-2x2">
                 <div
-                  v-for="pos in (['leftTop', 'leftMiddle', 'leftBottom'] as const)"
+                  v-for="pos in (['grid1', 'grid2', 'grid3', 'grid4'] as const)"
                   :key="pos"
-                  :class="[
-                    'slot-box',
-                    {
-                      active: activeSlotKey === pos,
-                      'drag-over': dragOverSlot === pos,
-                      'is-draggable': !!layout[pos],
-                    },
-                  ]"
-                  :draggable="!!layout[pos]"
+                  :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                  :draggable="!!currentSlots[pos]"
                   @click.stop="selectSlot(pos)"
                   @dragstart="onSlotDragStart($event, pos)"
                   @dragover.prevent="onSlotDragOver($event, pos)"
                   @dragleave="onSlotDragLeave($event, pos)"
                   @drop="onDropSlot($event, pos)"
                 >
-                  <div class="slot-badge">
-                    <span class="badge-dot"></span>
-                    <span>{{ slotNameMap[pos] }}</span>
-                  </div>
-
-                  <ScreenCard
-                    v-if="layout[pos]"
-                    :title="layout[pos]?.props?.title || widgetRegistry[layout[pos]!.component]?.defaultTitle"
-                    @maximize="openSpotlight(pos)"
-                  >
-                    <template #extra>
-                      <button
-                        class="slot-action-btn danger"
-                        @click.stop="clearSlot(pos)"
-                        title="清空此插槽"
-                      >
-                        清空
-                      </button>
-                    </template>
-                    <component
-                      :is="widgetRegistry[layout[pos]!.component]?.component"
-                      :data="layout[pos]?.dataSource?.staticData"
-                      :config="layout[pos]?.props"
-                    />
+                  <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                  <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                    <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                    <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
                   </ScreenCard>
-                  <div v-else class="empty-slot-placeholder">
-                    <PlusOutlined class="empty-icon" />
-                    <span>点击左侧物料填充或拖拽放置</span>
-                  </div>
+                  <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>点击物料填充或拖拽放置</span></div>
                 </div>
               </div>
 
-              <!-- 中间 1 核心插槽列 -->
-              <div class="slot-column center-column">
+              <!-- 4. 六等分矩阵 (3x2) -->
+              <div v-else-if="layoutState.type === 'grid-3x2'" class="designer-grid layout-grid-3x2">
                 <div
-                  :class="[
-                    'slot-box center-slot-box',
-                    {
-                      active: activeSlotKey === 'center',
-                      'drag-over': dragOverSlot === 'center',
-                      'is-draggable': !!layout['center'],
-                    },
-                  ]"
-                  :draggable="!!layout['center']"
-                  @click.stop="selectSlot('center')"
-                  @dragstart="onSlotDragStart($event, 'center')"
-                  @dragover.prevent="onSlotDragOver($event, 'center')"
-                  @dragleave="onSlotDragLeave($event, 'center')"
-                  @drop="onDropSlot($event, 'center')"
-                >
-                  <div class="slot-badge">
-                    <span class="badge-dot"></span>
-                    <span>{{ slotNameMap['center'] }}</span>
-                  </div>
-
-                  <ScreenCard
-                    v-if="layout['center']"
-                    :title="layout['center']?.props?.title || widgetRegistry[layout['center']!.component]?.defaultTitle"
-                    @maximize="openSpotlight('center')"
-                  >
-                    <template #extra>
-                      <button
-                        class="slot-action-btn danger"
-                        @click.stop="clearSlot('center')"
-                        title="清空此插槽"
-                      >
-                        清空
-                      </button>
-                    </template>
-                    <component
-                      :is="widgetRegistry[layout['center']!.component]?.component"
-                      :data="layout['center']?.dataSource?.staticData"
-                      :config="layout['center']?.props"
-                    />
-                  </ScreenCard>
-                  <div v-else class="empty-slot-placeholder">
-                    <PlusOutlined class="empty-icon" />
-                    <span>核心主插槽：点击左侧物料或拖拽放置</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 右侧 3 插槽列 -->
-              <div class="slot-column side-column">
-                <div
-                  v-for="pos in (['rightTop', 'rightMiddle', 'rightBottom'] as const)"
+                  v-for="pos in (['grid1', 'grid2', 'grid3', 'grid4', 'grid5', 'grid6'] as const)"
                   :key="pos"
-                  :class="[
-                    'slot-box',
-                    {
-                      active: activeSlotKey === pos,
-                      'drag-over': dragOverSlot === pos,
-                      'is-draggable': !!layout[pos],
-                    },
-                  ]"
-                  :draggable="!!layout[pos]"
+                  :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                  :draggable="!!currentSlots[pos]"
                   @click.stop="selectSlot(pos)"
                   @dragstart="onSlotDragStart($event, pos)"
                   @dragover.prevent="onSlotDragOver($event, pos)"
                   @dragleave="onSlotDragLeave($event, pos)"
                   @drop="onDropSlot($event, pos)"
                 >
-                  <div class="slot-badge">
-                    <span class="badge-dot"></span>
-                    <span>{{ slotNameMap[pos] }}</span>
-                  </div>
-
-                  <ScreenCard
-                    v-if="layout[pos]"
-                    :title="layout[pos]?.props?.title || widgetRegistry[layout[pos]!.component]?.defaultTitle"
-                    @maximize="openSpotlight(pos)"
-                  >
-                    <template #extra>
-                      <button
-                        class="slot-action-btn danger"
-                        @click.stop="clearSlot(pos)"
-                        title="清空此插槽"
-                      >
-                        清空
-                      </button>
-                    </template>
-                    <component
-                      :is="widgetRegistry[layout[pos]!.component]?.component"
-                      :data="layout[pos]?.dataSource?.staticData"
-                      :config="layout[pos]?.props"
-                    />
+                  <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                  <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                    <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                    <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
                   </ScreenCard>
-                  <div v-else class="empty-slot-placeholder">
-                    <PlusOutlined class="empty-icon" />
-                    <span>点击左侧物料填充或拖拽放置</span>
+                  <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>点击物料填充或拖拽放置</span></div>
+                </div>
+              </div>
+
+              <!-- 5. 均衡三列 (2-2-2) -->
+              <div v-else-if="layoutState.type === 'equal-3col'" class="designer-grid layout-equal-3col">
+                <div class="slot-column equal-col">
+                  <div
+                    v-for="pos in (['col1Top', 'col1Bottom'] as const)"
+                    :key="pos"
+                    :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                    :draggable="!!currentSlots[pos]"
+                    @click.stop="selectSlot(pos)"
+                    @dragstart="onSlotDragStart($event, pos)"
+                    @dragover.prevent="onSlotDragOver($event, pos)"
+                    @dragleave="onSlotDragLeave($event, pos)"
+                    @drop="onDropSlot($event, pos)"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                    <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>点击物料填充</span></div>
                   </div>
+                </div>
+                <div class="slot-column equal-col">
+                  <div
+                    v-for="pos in (['col2Top', 'col2Bottom'] as const)"
+                    :key="pos"
+                    :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                    :draggable="!!currentSlots[pos]"
+                    @click.stop="selectSlot(pos)"
+                    @dragstart="onSlotDragStart($event, pos)"
+                    @dragover.prevent="onSlotDragOver($event, pos)"
+                    @dragleave="onSlotDragLeave($event, pos)"
+                    @drop="onDropSlot($event, pos)"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                    <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>点击物料填充</span></div>
+                  </div>
+                </div>
+                <div class="slot-column equal-col">
+                  <div
+                    v-for="pos in (['col3Top', 'col3Bottom'] as const)"
+                    :key="pos"
+                    :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                    :draggable="!!currentSlots[pos]"
+                    @click.stop="selectSlot(pos)"
+                    @dragstart="onSlotDragStart($event, pos)"
+                    @dragover.prevent="onSlotDragOver($event, pos)"
+                    @dragleave="onSlotDragLeave($event, pos)"
+                    @drop="onDropSlot($event, pos)"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                    <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>点击物料填充</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 6. 巨幕主核+底栏 (1+4) -->
+              <div v-else-if="layoutState.type === 'hero-center-bottom'" class="designer-grid layout-hero-bottom">
+                <div class="hero-top-row">
+                  <div
+                    :class="['slot-box hero-cell', { active: activeSlotKey === 'heroCenter', 'drag-over': dragOverSlot === 'heroCenter', 'is-draggable': !!currentSlots['heroCenter'] }]"
+                    :draggable="!!currentSlots['heroCenter']"
+                    @click.stop="selectSlot('heroCenter')"
+                    @dragstart="onSlotDragStart($event, 'heroCenter')"
+                    @dragover.prevent="onSlotDragOver($event, 'heroCenter')"
+                    @dragleave="onSlotDragLeave($event, 'heroCenter')"
+                    @drop="onDropSlot($event, 'heroCenter')"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap['heroCenter'] }}</span></div>
+                    <ScreenCard v-if="currentSlots['heroCenter']" :title="currentSlots['heroCenter']?.props?.title || widgetRegistry[currentSlots['heroCenter']!.component]?.defaultTitle" @maximize="openSpotlight('heroCenter')">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot('heroCenter')" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots['heroCenter']!.component]?.component" :data="currentSlots['heroCenter']?.dataSource?.staticData" :config="currentSlots['heroCenter']?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>上方全景主屏幕：拖入核心作战地图/主监控</span></div>
+                  </div>
+                </div>
+                <div class="hero-bottom-row">
+                  <div
+                    v-for="pos in (['bottom1', 'bottom2', 'bottom3', 'bottom4'] as const)"
+                    :key="pos"
+                    :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                    :draggable="!!currentSlots[pos]"
+                    @click.stop="selectSlot(pos)"
+                    @dragstart="onSlotDragStart($event, pos)"
+                    @dragover.prevent="onSlotDragOver($event, pos)"
+                    @dragleave="onSlotDragLeave($event, pos)"
+                    @drop="onDropSlot($event, pos)"
+                  >
+                    <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                    <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                      <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                      <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
+                    </ScreenCard>
+                    <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>底部遥测指标</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 7. 九宫格矩阵 (3x3) -->
+              <div v-else class="designer-grid layout-grid-3x3">
+                <div
+                  v-for="pos in (['grid1', 'grid2', 'grid3', 'grid4', 'grid5', 'grid6', 'grid7', 'grid8', 'grid9'] as const)"
+                  :key="pos"
+                  :class="['slot-box', { active: activeSlotKey === pos, 'drag-over': dragOverSlot === pos, 'is-draggable': !!currentSlots[pos] }]"
+                  :draggable="!!currentSlots[pos]"
+                  @click.stop="selectSlot(pos)"
+                  @dragstart="onSlotDragStart($event, pos)"
+                  @dragover.prevent="onSlotDragOver($event, pos)"
+                  @dragleave="onSlotDragLeave($event, pos)"
+                  @drop="onDropSlot($event, pos)"
+                >
+                  <div class="slot-badge"><span class="badge-dot"></span><span>{{ currentSlotNameMap[pos] }}</span></div>
+                  <ScreenCard v-if="currentSlots[pos]" :title="currentSlots[pos]?.props?.title || widgetRegistry[currentSlots[pos]!.component]?.defaultTitle" @maximize="openSpotlight(pos)">
+                    <template #extra><button class="slot-action-btn danger" @click.stop="clearSlot(pos)" title="清空此插槽">清空</button></template>
+                    <component :is="widgetRegistry[currentSlots[pos]!.component]?.component" :data="currentSlots[pos]?.dataSource?.staticData" :config="currentSlots[pos]?.props" />
+                  </ScreenCard>
+                  <div v-else class="empty-slot-placeholder"><PlusOutlined class="empty-icon" /><span>格位卡片</span></div>
                 </div>
               </div>
             </div>
@@ -311,131 +479,138 @@
             <div v-if="activeSlotKey" class="inspector-content">
               <div class="slot-current-banner">
                 <span class="banner-title">当前选中插槽</span>
-                <span class="banner-badge">{{ slotNameMap[activeSlotKey] }} ({{ activeSlotKey }})</span>
+                <span class="banner-badge">{{ currentSlotNameMap[activeSlotKey] || activeSlotKey }}</span>
               </div>
 
               <div class="form-group">
                 <label class="form-label">挂载物料组件</label>
                 <a-select
-                  :value="layout[activeSlotKey]?.component || ''"
+                  :value="currentSlots[activeSlotKey]?.component || ''"
+                  @change="onWidgetSelectChange"
+                  placeholder="选择物料组件"
                   style="width: 100%"
-                  @change="(val: string) => changeSlotWidget(activeSlotKey!, val)"
-                  placeholder="选择组件"
                 >
+                  <a-select-option value="">-- 置空该插槽 --</a-select-option>
                   <a-select-option
                     v-for="widget in widgetList"
                     :key="widget.type"
                     :value="widget.type"
                   >
-                    {{ widget.name }} ({{ widget.type }})
+                    {{ widget.name }}
                   </a-select-option>
                 </a-select>
               </div>
 
-              <template v-if="layout[activeSlotKey]">
+              <template v-if="currentSlots[activeSlotKey]">
+                <a-divider style="margin: 8px 0; border-color: rgba(255, 255, 255, 0.08)" />
+
+                <!-- 组件标题 -->
                 <div class="form-group">
-                  <label class="form-label">卡片显示标题</label>
+                  <label class="form-label">卡片标题</label>
                   <a-input
                     v-model:value="activeSlotProps.title"
-                    placeholder="输入卡片标题"
+                    placeholder="自定义卡片标题"
+                    :maxlength="30"
                   />
                 </div>
 
+                <a-divider style="margin: 8px 0; border-color: rgba(255, 255, 255, 0.08)" />
+
+                <!-- 数据源类型 -->
                 <div class="form-group">
-                  <label class="form-label">数据源类型</label>
-                  <a-radio-group v-model:value="activeSlotDataSource.type" button-style="solid" size="small">
+                  <label class="form-label">数据接入方式</label>
+                  <a-radio-group v-model:value="activeSlotDataSource.type" size="small">
                     <a-radio-button value="static">静态 Mock 数据</a-radio-button>
-                    <a-radio-button value="api">API 接口动态请求</a-radio-button>
+                    <a-radio-button value="api">实时 API 轮询</a-radio-button>
                   </a-radio-group>
                 </div>
 
-                <!-- 静态数据编辑器 -->
-                <div v-if="activeSlotDataSource.type === 'static'" class="form-group">
-                  <div class="json-header">
-                    <label class="form-label">静态数据编辑 (JSON)</label>
-                    <a-button size="small" type="link" @click="resetCurrentSlotData">恢复默认数据</a-button>
-                  </div>
-                  <a-textarea
-                    :value="jsonEditorText"
-                    @change="onJsonChange"
-                    :rows="10"
-                    class="json-textarea"
-                    placeholder="在此编辑组件 JSON 数据"
-                  />
-                  <span v-if="jsonError" class="json-error-text">{{ jsonError }}</span>
-                </div>
-
-                <!-- API 接口配置 -->
-                <div v-else class="form-group">
+                <!-- API 配置模式 -->
+                <div v-if="activeSlotDataSource.type === 'api'" class="form-group">
                   <div class="sub-form-item">
                     <label class="form-sub-label">API 接口地址</label>
                     <a-input
                       v-model:value="activeSlotDataSource.url"
-                      placeholder="如 /api/metrics/realtime"
+                      placeholder="https://api.example.com/data"
                     />
                   </div>
                   <div class="sub-form-item">
-                    <label class="form-sub-label">定时刷新间隔 (秒)</label>
+                    <label class="form-sub-label">轮询间隔（秒）</label>
                     <a-input-number
                       v-model:value="activeSlotDataSource.interval"
-                      :min="1"
+                      :min="2"
                       :max="3600"
                       style="width: 100%"
-                      placeholder="默认 10 秒"
+                      addon-after="秒"
                     />
                   </div>
                 </div>
 
+                <!-- 静态数据 JSON 编辑器 -->
+                <div class="form-group">
+                  <div class="json-header">
+                    <label class="form-label">组件数据集 (JSON)</label>
+                    <a-button type="link" size="small" @click="resetCurrentSlotData">
+                      恢复默认初始数据
+                    </a-button>
+                  </div>
+                  <a-textarea
+                    :value="jsonEditorText"
+                    @change="onJsonChange"
+                    :rows="8"
+                    placeholder="在此粘贴或修改静态 JSON 数据..."
+                    class="json-textarea"
+                  />
+                  <span v-if="jsonError" class="json-error-text">{{ jsonError }}</span>
+                </div>
+
                 <div class="danger-zone">
-                  <a-button danger block @click="clearSlot(activeSlotKey)">
-                    清空该插槽内容
+                  <a-button danger block @click="clearSlot(activeSlotKey!)">
+                    <template #icon><DeleteOutlined /></template>
+                    清空该插槽组件
                   </a-button>
                 </div>
               </template>
+
               <div v-else class="no-widget-hint">
-                <p>当前插槽未挂载组件，请在上方选择或点击左侧物料装填。</p>
+                <p>当前插槽未装填组件</p>
+                <p>从左侧物料库选择或直接点击上方下拉选择</p>
               </div>
             </div>
-
             <div v-else class="no-selection-hint">
-              <DesktopOutlined style="font-size: 32px; color: rgba(0, 240, 255, 0.4); margin-bottom: 12px" />
-              <p>请点击中间画布中的任意插槽进行组件与数据配置</p>
+              <p>👈 请在画布中点击任意插槽进行配置</p>
             </div>
           </a-tab-pane>
 
-          <!-- 大屏全局设置 -->
+          <!-- 大屏画布全局配置 -->
           <a-tab-pane key="screen" tab="大屏画布设置">
             <div class="inspector-content">
               <div class="form-group">
                 <label class="form-label">大屏名称</label>
                 <a-input v-model:value="screenInfo.name" placeholder="请输入大屏名称" />
               </div>
-
               <div class="form-group">
                 <label class="form-label">大屏描述</label>
-                <a-textarea v-model:value="screenInfo.description" :rows="3" placeholder="大屏描述（选填）" />
+                <a-textarea v-model:value="screenInfo.description" :rows="2" />
               </div>
-
               <div class="form-group">
-                <label class="form-label">分辨率尺寸 (宽 × 高)</label>
+                <label class="form-label">画布分辨率</label>
                 <a-space>
-                  <a-input-number v-model:value="screenInfo.width" :min="800" :max="7680" style="width: 120px" addon-after="px" />
-                  <span style="color: rgba(255, 255, 255, 0.4)">×</span>
-                  <a-input-number v-model:value="screenInfo.height" :min="600" :max="4320" style="width: 120px" addon-after="px" />
+                  <a-input-number v-model:value="screenInfo.width" :min="800" addon-after="宽" />
+                  <a-input-number v-model:value="screenInfo.height" :min="600" addon-after="高" />
                 </a-space>
               </div>
-
               <div class="form-group">
                 <label class="form-label">背景颜色</label>
                 <a-input v-model:value="screenInfo.bgColor" placeholder="#0a1a2e">
                   <template #prefix>
                     <div
                       :style="{
-                        width: '16px',
-                        height: '16px',
+                        width: '14px',
+                        height: '14px',
                         borderRadius: '2px',
                         background: screenInfo.bgColor || '#0a1a2e',
-                        border: '1px solid rgba(255, 255, 255, 0.2)',
+                        border: '1px solid #666',
                       }"
                     />
                   </template>
@@ -447,7 +622,7 @@
       </aside>
     </div>
 
-    <!-- 独立区域全屏放大聚焦灯箱 -->
+    <!-- 全屏放大聚焦灯箱 -->
     <ScreenSpotlight
       v-model:visible="spotlightVisible"
       :title="spotlightTitle"
@@ -461,12 +636,12 @@
       />
     </ScreenSpotlight>
 
-    <!-- 正式发布与版本管理弹窗 -->
+    <!-- 发布确认弹窗 -->
     <ScreenPublishModal
       v-model:visible="publishModalVisible"
       :screen-id="screenId"
       :screen-name="screenInfo.name"
-      :current-version="screenVersion"
+      :version="screenVersion"
       @success="onPublishSuccess"
     />
   </div>
@@ -495,15 +670,27 @@ import {
   RocketOutlined,
   AppstoreOutlined,
   DownOutlined,
+  AlertOutlined,
+  SafetyCertificateOutlined,
+  TeamOutlined,
+  MessageOutlined,
+  ScanOutlined,
 } from '@ant-design/icons-vue'
-import type { SlotPosition, SlotConfig } from '@/types/screen'
+import type { SlotConfig, LayoutType } from '@/types/screen'
 import { getScreenDetail, updateScreen, publishScreen } from '@/api/screen'
 import ScreenHeader from '@/components/screen/ScreenHeader.vue'
 import ScreenCard from '@/components/screen/ScreenCard.vue'
 import ScreenSpotlight from '@/components/screen/ScreenSpotlight.vue'
 import ScreenPublishModal from '@/components/screen/ScreenPublishModal.vue'
-import { widgetRegistry, getDefaultSevenSlots, getEmptySevenSlots } from '@/components/screen/widgets'
+import { widgetRegistry, getDefaultSevenSlots } from '@/components/screen/widgets'
 import { industryTemplates, getTemplateById } from '@/components/screen/templates/industryTemplates'
+import {
+  layoutPresets,
+  getPresetById,
+  normalizeLayout,
+  getEmptyLayout,
+  migrateLayoutSlots,
+} from '@/components/screen/layouts/layoutPresets'
 
 const route = useRoute()
 const router = useRouter()
@@ -512,7 +699,7 @@ const screenId = computed(() => Number(route.params.id) || 1)
 const saving = ref(false)
 const zoomRatio = ref(0.6)
 const inspectorTab = ref<'slot' | 'screen'>('slot')
-const activeSlotKey = ref<SlotPosition | null>(null)
+const activeSlotKey = ref<string | null>(null)
 const publishModalVisible = ref(false)
 const screenVersion = ref(1)
 
@@ -525,17 +712,15 @@ const screenInfo = reactive({
   status: 'draft',
 })
 
-const layout = ref<Record<SlotPosition, SlotConfig | null>>(getEmptySevenSlots())
+// 响应式布局状态（包含布局类型与插槽数据）
+const layoutState = ref<{
+  type: LayoutType
+  slots: Record<string, SlotConfig | null>
+}>(getEmptyLayout('classic-3-1-3'))
 
-const slotNameMap: Record<SlotPosition, string> = {
-  leftTop: '左上一',
-  leftMiddle: '左中二',
-  leftBottom: '左下一',
-  center: '中间核心区',
-  rightTop: '右上一',
-  rightMiddle: '右中二',
-  rightBottom: '右下一',
-}
+const currentSlots = computed(() => layoutState.value.slots)
+const currentPreset = computed(() => getPresetById(layoutState.value.type))
+const currentSlotNameMap = computed(() => currentPreset.value.slotNameMap)
 
 const statusText = computed(() => {
   switch (screenInfo.status) {
@@ -554,6 +739,16 @@ function getWidgetIcon(type: string) {
   switch (type) {
     case 'MapGeoFly':
       return GlobalOutlined
+    case 'EmergencyEventCard':
+      return AlertOutlined
+    case 'CityLifelineCard':
+      return SafetyCertificateOutlined
+    case 'EmergencyResourceMatrix':
+      return TeamOutlined
+    case 'PublicOpinionRadar':
+      return MessageOutlined
+    case 'AiPatrolMonitor':
+      return ScanOutlined
     case 'VideoMonitor':
       return VideoCameraOutlined
     case 'GaugeDashboard':
@@ -576,8 +771,19 @@ function getWidgetIcon(type: string) {
   }
 }
 
+// --- 布局结构切换 ---
+function handleSwitchLayout(newType: LayoutType) {
+  if (layoutState.value.type === newType) return
+  layoutState.value = migrateLayoutSlots(layoutState.value, newType)
+  const preset = getPresetById(newType)
+  message.success(`已切换为【${preset.name}】网格布局结构！`)
+  if (activeSlotKey.value && !(activeSlotKey.value in layoutState.value.slots)) {
+    activeSlotKey.value = Object.keys(layoutState.value.slots)[0] || null
+  }
+}
+
 // --- 插槽选中与属性编辑联动 ---
-function selectSlot(pos: SlotPosition) {
+function selectSlot(pos: string) {
   activeSlotKey.value = pos
   inspectorTab.value = 'slot'
   jsonError.value = ''
@@ -585,42 +791,42 @@ function selectSlot(pos: SlotPosition) {
 
 const activeSlotProps = computed({
   get: () => {
-    if (!activeSlotKey.value || !layout.value[activeSlotKey.value]) {
+    if (!activeSlotKey.value || !layoutState.value.slots[activeSlotKey.value]) {
       return {}
     }
-    if (!layout.value[activeSlotKey.value]!.props) {
-      layout.value[activeSlotKey.value]!.props = {}
+    if (!layoutState.value.slots[activeSlotKey.value]!.props) {
+      layoutState.value.slots[activeSlotKey.value]!.props = {}
     }
-    return layout.value[activeSlotKey.value]!.props
+    return layoutState.value.slots[activeSlotKey.value]!.props
   },
   set: (val) => {
-    if (activeSlotKey.value && layout.value[activeSlotKey.value]) {
-      layout.value[activeSlotKey.value]!.props = val
+    if (activeSlotKey.value && layoutState.value.slots[activeSlotKey.value]) {
+      layoutState.value.slots[activeSlotKey.value]!.props = val
     }
   },
 })
 
 const activeSlotDataSource = computed({
   get: () => {
-    if (!activeSlotKey.value || !layout.value[activeSlotKey.value]) {
+    if (!activeSlotKey.value || !layoutState.value.slots[activeSlotKey.value]) {
       return { type: 'static' } as any
     }
-    if (!layout.value[activeSlotKey.value]!.dataSource) {
-      layout.value[activeSlotKey.value]!.dataSource = { type: 'static' }
+    if (!layoutState.value.slots[activeSlotKey.value]!.dataSource) {
+      layoutState.value.slots[activeSlotKey.value]!.dataSource = { type: 'static' }
     }
-    return layout.value[activeSlotKey.value]!.dataSource
+    return layoutState.value.slots[activeSlotKey.value]!.dataSource
   },
   set: (val) => {
-    if (activeSlotKey.value && layout.value[activeSlotKey.value]) {
-      layout.value[activeSlotKey.value]!.dataSource = val
+    if (activeSlotKey.value && layoutState.value.slots[activeSlotKey.value]) {
+      layoutState.value.slots[activeSlotKey.value]!.dataSource = val
     }
   },
 })
 
 // --- JSON 静态数据编辑 ---
 const jsonEditorText = computed(() => {
-  if (!activeSlotKey.value || !layout.value[activeSlotKey.value]) return ''
-  const staticData = layout.value[activeSlotKey.value]!.dataSource?.staticData
+  if (!activeSlotKey.value || !layoutState.value.slots[activeSlotKey.value]) return ''
+  const staticData = layoutState.value.slots[activeSlotKey.value]!.dataSource?.staticData
   return staticData !== undefined ? JSON.stringify(staticData, null, 2) : ''
 })
 
@@ -629,16 +835,16 @@ const jsonError = ref('')
 function onJsonChange(e: any) {
   const val = e.target.value
   if (!val.trim()) {
-    if (activeSlotKey.value && layout.value[activeSlotKey.value]) {
-      layout.value[activeSlotKey.value]!.dataSource.staticData = undefined
+    if (activeSlotKey.value && layoutState.value.slots[activeSlotKey.value]) {
+      layoutState.value.slots[activeSlotKey.value]!.dataSource.staticData = undefined
     }
     jsonError.value = ''
     return
   }
   try {
     const parsed = JSON.parse(val)
-    if (activeSlotKey.value && layout.value[activeSlotKey.value]) {
-      layout.value[activeSlotKey.value]!.dataSource.staticData = parsed
+    if (activeSlotKey.value && layoutState.value.slots[activeSlotKey.value]) {
+      layoutState.value.slots[activeSlotKey.value]!.dataSource.staticData = parsed
     }
     jsonError.value = ''
   } catch (err: any) {
@@ -648,10 +854,9 @@ function onJsonChange(e: any) {
 
 function resetCurrentSlotData() {
   if (!activeSlotKey.value) return
-  const currentWidget = layout.value[activeSlotKey.value]?.component
+  const currentWidget = layoutState.value.slots[activeSlotKey.value]?.component
   if (currentWidget && widgetRegistry[currentWidget]) {
-    const defaultSlots = getDefaultSevenSlots()
-    layout.value[activeSlotKey.value] = {
+    layoutState.value.slots[activeSlotKey.value] = {
       component: currentWidget,
       props: { title: widgetRegistry[currentWidget].defaultTitle },
       dataSource: { type: 'static' },
@@ -661,13 +866,19 @@ function resetCurrentSlotData() {
 }
 
 // --- 物料装填与切换 ---
-function changeSlotWidget(pos: SlotPosition, componentType: string) {
+function onWidgetSelectChange(val: any) {
+  if (activeSlotKey.value) {
+    changeSlotWidget(activeSlotKey.value, (val as string) || '')
+  }
+}
+
+function changeSlotWidget(pos: string, componentType: string) {
   if (!componentType) {
-    layout.value[pos] = null
+    layoutState.value.slots[pos] = null
     return
   }
   const meta = widgetRegistry[componentType]
-  layout.value[pos] = {
+  layoutState.value.slots[pos] = {
     component: componentType,
     props: { title: meta?.defaultTitle || '数据卡片' },
     dataSource: { type: 'static' },
@@ -676,24 +887,20 @@ function changeSlotWidget(pos: SlotPosition, componentType: string) {
 
 function applyWidgetToActiveSlot(componentType: string) {
   if (!activeSlotKey.value) {
-    activeSlotKey.value = 'leftTop'
+    activeSlotKey.value = Object.keys(layoutState.value.slots)[0] || 'leftTop'
   }
   changeSlotWidget(activeSlotKey.value, componentType)
-  message.success(`已将 [${widgetRegistry[componentType]?.name}] 装填至 [${slotNameMap[activeSlotKey.value]}]`)
+  message.success(`已将 [${widgetRegistry[componentType]?.name}] 装填至 [${currentSlotNameMap.value[activeSlotKey.value] || activeSlotKey.value}]`)
 }
 
-function clearSlot(pos: SlotPosition) {
-  layout.value = {
-    ...layout.value,
-    [pos]: null,
-  }
-  message.success(`已清空 [${slotNameMap[pos]}] 插槽内容`)
+function clearSlot(pos: string) {
+  layoutState.value.slots[pos] = null
+  message.success(`已清空 [${currentSlotNameMap.value[pos] || pos}] 插槽内容`)
 }
 
 // --- 拖拽与插槽自由互换处理 ---
-const dragOverSlot = ref<SlotPosition | null>(null)
+const dragOverSlot = ref<string | null>(null)
 
-// 从左侧物料库拖出
 function onDragStart(e: DragEvent, widgetType: string) {
   if (e.dataTransfer) {
     e.dataTransfer.setData(
@@ -704,9 +911,8 @@ function onDragStart(e: DragEvent, widgetType: string) {
   }
 }
 
-// 从已有插槽拖出（支持插槽间自由对调）
-function onSlotDragStart(e: DragEvent, fromPos: SlotPosition) {
-  if (!layout.value[fromPos]) return
+function onSlotDragStart(e: DragEvent, fromPos: string) {
+  if (!layoutState.value.slots[fromPos]) return
   if (e.dataTransfer) {
     e.dataTransfer.setData(
       'application/json',
@@ -716,17 +922,17 @@ function onSlotDragStart(e: DragEvent, fromPos: SlotPosition) {
   }
 }
 
-function onSlotDragOver(e: DragEvent, pos: SlotPosition) {
+function onSlotDragOver(e: DragEvent, pos: string) {
   dragOverSlot.value = pos
 }
 
-function onSlotDragLeave(e: DragEvent, pos: SlotPosition) {
+function onSlotDragLeave(e: DragEvent, pos: string) {
   if (dragOverSlot.value === pos) {
     dragOverSlot.value = null
   }
 }
 
-function onDropSlot(e: DragEvent, targetPos: SlotPosition) {
+function onDropSlot(e: DragEvent, targetPos: string) {
   e.preventDefault()
   dragOverSlot.value = null
 
@@ -735,33 +941,31 @@ function onDropSlot(e: DragEvent, targetPos: SlotPosition) {
     try {
       const parsed = JSON.parse(rawData)
 
-        // 1. 插槽间相互拖拽 -> 移动 (Move) 或 对调 (Swap)
-        if (parsed.type === 'SLOT' && parsed.fromSlot) {
-          const fromPos = parsed.fromSlot as SlotPosition
-          if (fromPos === targetPos) return
+      // 1. 插槽间相互拖拽 -> 移动或对调
+      if (parsed.type === 'SLOT' && parsed.fromSlot) {
+        const fromPos = parsed.fromSlot as string
+        if (fromPos === targetPos) return
 
-          const fromContent = layout.value[fromPos] ? { ...layout.value[fromPos]! } : null
-          const targetContent = layout.value[targetPos] ? { ...layout.value[targetPos]! } : null
+        const fromContent = layoutState.value.slots[fromPos] ? { ...layoutState.value.slots[fromPos]! } : null
+        const targetContent = layoutState.value.slots[targetPos] ? { ...layoutState.value.slots[targetPos]! } : null
 
-          layout.value = {
-            ...layout.value,
-            [fromPos]: targetContent,
-            [targetPos]: fromContent,
-          }
-          selectSlot(targetPos)
-          if (targetContent) {
-            message.success(`已将 [${slotNameMap[fromPos]}] 与 [${slotNameMap[targetPos]}] 位置对调`)
-          } else {
-            message.success(`已将 [${slotNameMap[fromPos]}] 组件移动至 [${slotNameMap[targetPos]}]`)
-          }
-          return
+        layoutState.value.slots[fromPos] = targetContent
+        layoutState.value.slots[targetPos] = fromContent
+
+        selectSlot(targetPos)
+        if (targetContent) {
+          message.success(`已将 [${currentSlotNameMap.value[fromPos] || fromPos}] 与 [${currentSlotNameMap.value[targetPos] || targetPos}] 位置对调`)
+        } else {
+          message.success(`已将 [${currentSlotNameMap.value[fromPos] || fromPos}] 组件移动至 [${currentSlotNameMap.value[targetPos] || targetPos}]`)
         }
+        return
+      }
 
       // 2. 左侧物料库拖拽 -> 装填到目标插槽
       if (parsed.type === 'WIDGET' && parsed.widgetType) {
         changeSlotWidget(targetPos, parsed.widgetType)
         selectSlot(targetPos)
-        message.success(`成功装填 [${widgetRegistry[parsed.widgetType].name}] 至 [${slotNameMap[targetPos]}]`)
+        message.success(`成功装填 [${widgetRegistry[parsed.widgetType].name}] 至 [${currentSlotNameMap.value[targetPos] || targetPos}]`)
         return
       }
     } catch {
@@ -774,43 +978,44 @@ function onDropSlot(e: DragEvent, targetPos: SlotPosition) {
   if (widgetType && widgetRegistry[widgetType]) {
     changeSlotWidget(targetPos, widgetType)
     selectSlot(targetPos)
-    message.success(`成功装填 [${widgetRegistry[widgetType].name}] 至 [${slotNameMap[targetPos]}]`)
+    message.success(`成功装填 [${widgetRegistry[widgetType].name}] 至 [${currentSlotNameMap.value[targetPos] || targetPos}]`)
   }
 }
 
-// --- 独立区域放大聚焦 Spotlight 模式 ---
+// --- Spotlight 放大聚焦 ---
 const spotlightVisible = ref(false)
-const activeSpotlightSlot = ref<SlotPosition | null>(null)
+const activeSpotlightSlot = ref<string | null>(null)
 
 const spotlightTitle = computed(() => {
   if (!activeSpotlightSlot.value) return ''
-  const slot = layout.value[activeSpotlightSlot.value]
+  const slot = layoutState.value.slots[activeSpotlightSlot.value]
   return (
     slot?.props?.title ||
     (slot?.component && widgetRegistry[slot.component]?.defaultTitle) ||
-    slotNameMap[activeSpotlightSlot.value]
+    currentSlotNameMap.value[activeSpotlightSlot.value] ||
+    activeSpotlightSlot.value
   )
 })
 
 const spotlightWidget = computed(() => {
   if (!activeSpotlightSlot.value) return null
-  const slot = layout.value[activeSpotlightSlot.value]
+  const slot = layoutState.value.slots[activeSpotlightSlot.value]
   if (!slot?.component) return null
   return widgetRegistry[slot.component]?.component || null
 })
 
 const spotlightData = computed(() => {
   if (!activeSpotlightSlot.value) return undefined
-  return layout.value[activeSpotlightSlot.value]?.dataSource?.staticData
+  return layoutState.value.slots[activeSpotlightSlot.value]?.dataSource?.staticData
 })
 
 const spotlightConfig = computed(() => {
   if (!activeSpotlightSlot.value) return {}
-  return layout.value[activeSpotlightSlot.value]?.props || {}
+  return layoutState.value.slots[activeSpotlightSlot.value]?.props || {}
 })
 
-function openSpotlight(pos: SlotPosition) {
-  if (!layout.value[pos]) return
+function openSpotlight(pos: string) {
+  if (!layoutState.value.slots[pos]) return
   activeSpotlightSlot.value = pos
   spotlightVisible.value = true
 }
@@ -827,7 +1032,7 @@ function handlePreview() {
 function applyIndustryTemplate(tplId: string) {
   const tpl = getTemplateById(tplId)
   if (!tpl) return
-  layout.value = JSON.parse(JSON.stringify(tpl.layout))
+  layoutState.value = normalizeLayout(tpl.layout)
   screenInfo.name = tpl.name
   screenInfo.description = tpl.description
   screenInfo.bgColor = tpl.bgColor
@@ -837,13 +1042,16 @@ function applyIndustryTemplate(tplId: string) {
 }
 
 function handleClearAllSlots() {
-  layout.value = getEmptySevenSlots()
+  layoutState.value = getEmptyLayout(layoutState.value.type)
   activeSlotKey.value = null
-  message.success('已清空画布所有插槽，恢复空白自定义排版')
+  message.success('已清空画布所有插槽，恢复空白排版')
 }
 
 function handleResetPreset() {
-  layout.value = getDefaultSevenSlots()
+  layoutState.value = {
+    type: 'classic-3-1-3',
+    slots: getDefaultSevenSlots(),
+  }
   message.success('已重置为默认推荐七插槽布局')
 }
 
@@ -856,7 +1064,7 @@ async function handleSave() {
       width: screenInfo.width,
       height: screenInfo.height,
       bgColor: screenInfo.bgColor,
-      layout: JSON.stringify(layout.value) as any,
+      layout: JSON.stringify(layoutState.value) as any,
     }
     await updateScreen(screenId.value, payload)
     message.success('大屏插槽与画布配置已成功保存！')
@@ -888,22 +1096,9 @@ async function fetchScreenData() {
     screenInfo.status = res.status || 'draft'
     screenVersion.value = res.version || 1
 
-    if (res.layout) {
-      if (typeof res.layout === 'string') {
-        try {
-          layout.value = JSON.parse(res.layout)
-        } catch {
-          layout.value = getEmptySevenSlots()
-        }
-      } else {
-        layout.value = res.layout
-      }
-    } else {
-      layout.value = getEmptySevenSlots()
-    }
+    layoutState.value = normalizeLayout(res.layout)
   } catch {
-    // 降级使用空白自定义布局
-    layout.value = getEmptySevenSlots()
+    // 拦截器处理
   }
 }
 
@@ -916,19 +1111,18 @@ onMounted(() => {
 .designer-layout {
   display: flex;
   flex-direction: column;
-  width: 100vw;
   height: 100vh;
-  background-color: #060e1d;
+  background: #060e1d;
   color: #fff;
   overflow: hidden;
   user-select: none;
 }
 
-/* 顶部操作栏 */
+/* 顶部工具栏 */
 .designer-header {
   height: 52px;
-  background: #0b192e;
-  border-bottom: 1px solid rgba(0, 240, 255, 0.18);
+  background: #091629;
+  border-bottom: 1px solid rgba(0, 240, 255, 0.2);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -947,17 +1141,17 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(0, 229, 255, 0.08);
-  border: 1px solid rgba(0, 229, 255, 0.3);
-  color: #00e5ff;
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  color: #00f0ff;
   font-size: 12px;
   padding: 4px 10px;
   border-radius: 4px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.25s;
 }
 .back-btn:hover {
-  background: rgba(0, 229, 255, 0.2);
+  background: rgba(0, 240, 255, 0.2);
   border-color: #00f0ff;
 }
 
@@ -973,14 +1167,14 @@ onMounted(() => {
   gap: 8px;
 }
 .screen-title {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  color: #e6f7ff;
+  color: #fff;
 }
 .status-tag {
   font-size: 11px;
   padding: 1px 6px;
-  border-radius: 10px;
+  border-radius: 3px;
   background: rgba(255, 255, 255, 0.1);
   color: rgba(255, 255, 255, 0.7);
 }
@@ -1165,38 +1359,32 @@ onMounted(() => {
   left: 0;
 }
 
-.designer-slots-grid {
+.designer-canvas-area {
   width: 100%;
   height: calc(100% - 80px);
   padding: 14px 18px;
   box-sizing: border-box;
-  display: flex;
-  gap: 14px;
   overflow: hidden;
 }
 
-.slot-column {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.designer-grid {
+  width: 100%;
   height: 100%;
-}
-.side-column {
-  width: 27.5%;
-}
-.center-column {
-  flex: 1;
-  width: 45%;
+  display: flex;
+  box-sizing: border-box;
 }
 
 .slot-box {
   position: relative;
   flex: 1;
+  width: 100%;
   min-height: 0;
   border: 1px dashed rgba(0, 240, 255, 0.3);
   border-radius: 6px;
   transition: all 0.25s;
   cursor: pointer;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 .slot-box:hover {
   border-color: rgba(0, 240, 255, 0.6);
@@ -1216,10 +1404,6 @@ onMounted(() => {
   border: 2px dashed #00ff88 !important;
   box-shadow: 0 0 25px rgba(0, 255, 136, 0.5), inset 0 0 20px rgba(0, 255, 136, 0.2) !important;
   transform: scale(1.015);
-}
-
-.center-slot-box {
-  height: 100%;
 }
 
 .slot-badge {
@@ -1245,12 +1429,6 @@ onMounted(() => {
   background: #00f0ff;
 }
 
-.slot-actions {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  z-index: 6;
-}
 .slot-action-btn {
   background: rgba(255, 77, 79, 0.15);
   border: 1px solid rgba(255, 77, 79, 0.4);
@@ -1261,14 +1439,11 @@ onMounted(() => {
   cursor: pointer;
   transition: all 0.2s;
   pointer-events: auto;
-  position: relative;
-  z-index: 10;
 }
 .slot-action-btn:hover {
   background: rgba(255, 77, 79, 0.4);
   border-color: #ff4d4f;
   color: #fff;
-  box-shadow: 0 0 8px rgba(255, 77, 79, 0.5);
 }
 
 .empty-slot-placeholder {
@@ -1285,6 +1460,102 @@ onMounted(() => {
 }
 .empty-icon {
   font-size: 20px;
+}
+
+/* 1. 经典七插槽 (3-1-3) */
+.layout-classic-3-1-3 {
+  gap: 14px;
+}
+.side-col {
+  width: 27.5%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  flex-shrink: 0;
+}
+.center-col {
+  flex: 1;
+  width: 45%;
+  height: 100%;
+}
+.center-cell {
+  height: 100%;
+}
+
+/* 2. 双翼中核 (2-1-2) */
+.layout-grid-2-1-2 {
+  gap: 14px;
+}
+.side-col-2 {
+  width: 25%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  flex-shrink: 0;
+}
+.center-col-wide {
+  flex: 1;
+  width: 50%;
+  height: 100%;
+}
+
+/* 3. 四等分 (2x2) */
+.layout-grid-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 14px;
+}
+
+/* 4. 六等分 (3x2) */
+.layout-grid-3x2 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 12px;
+}
+
+/* 5. 均衡三列 (2-2-2) */
+.layout-equal-3col {
+  display: flex;
+  gap: 14px;
+}
+.equal-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+/* 6. 巨幕主核+底栏 (1+4) */
+.layout-hero-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hero-top-row {
+  flex: 1.8;
+  width: 100%;
+  min-height: 0;
+}
+.hero-bottom-row {
+  flex: 1;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+/* 7. 九宫格 (3x3) */
+.layout-grid-3x3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 10px;
 }
 
 /* 右侧属性面板 */

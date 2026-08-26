@@ -132,6 +132,8 @@ import ScreenHeader from '@/components/screen/ScreenHeader.vue'
 import ScreenSevenSlots from '@/components/screen/ScreenSevenSlots.vue'
 import { getDefaultSevenSlots, getEmptySevenSlots } from '@/components/screen/widgets'
 
+import { normalizeLayout } from '@/components/screen/layouts/layoutPresets'
+
 const route = useRoute()
 const router = useRouter()
 
@@ -160,18 +162,8 @@ const shareModalVisible = ref(false)
 const shareCopied = ref(false)
 const currentShareUrl = computed(() => window.location.href)
 
-const parsedLayout = computed<Record<SlotPosition, SlotConfig | null>>(() => {
-  if (!screenData.value?.layout) {
-    return getEmptySevenSlots()
-  }
-  if (typeof screenData.value.layout === 'string') {
-    try {
-      return JSON.parse(screenData.value.layout)
-    } catch {
-      return getEmptySevenSlots()
-    }
-  }
-  return screenData.value.layout
+const parsedLayout = computed(() => {
+  return normalizeLayout(screenData.value?.layout)
 })
 
 function onUserActivity() {

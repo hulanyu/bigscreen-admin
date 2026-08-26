@@ -121,6 +121,7 @@ import ScreenHeader from '@/components/screen/ScreenHeader.vue'
 import ScreenSevenSlots from '@/components/screen/ScreenSevenSlots.vue'
 import { getDefaultSevenSlots, getEmptySevenSlots } from '@/components/screen/widgets'
 import { getScreenList, getScreenDetail } from '@/api/screen'
+import { normalizeLayout } from '@/components/screen/layouts/layoutPresets'
 import type { ScreenPage, SlotPosition, SlotConfig } from '@/types/screen'
 
 const route = useRoute()
@@ -199,17 +200,8 @@ const currentScreen = computed(() => {
   return screens.value[currentIndex.value] || screens.value[0]
 })
 
-const currentScreenLayout = computed<Record<SlotPosition, SlotConfig | null>>(() => {
-  const cur = currentScreen.value
-  if (!cur || !cur.layout) return getEmptySevenSlots()
-  if (typeof cur.layout === 'string') {
-    try {
-      return JSON.parse(cur.layout)
-    } catch {
-      return getEmptySevenSlots()
-    }
-  }
-  return cur.layout
+const currentScreenLayout = computed(() => {
+  return normalizeLayout(currentScreen.value?.layout)
 })
 
 // 环形倒计时进度计算

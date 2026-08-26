@@ -1,6 +1,6 @@
 <template>
   <header class="screen-header">
-    <!-- 左侧区域：返回与状态指示 -->
+    <!-- 左侧区域：返回与核心中枢运行状态 -->
     <div class="header-left">
       <button class="back-btn" @click="handleBack" title="返回管理后台">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
@@ -8,9 +8,29 @@
         </svg>
         <span>返回后台</span>
       </button>
-      <div class="status-indicator">
-        <span class="pulse-dot"></span>
-        <span class="status-text">系统运行正常</span>
+
+      <!-- 政务融合中枢运行状态群 -->
+      <div class="hub-status-group">
+        <div class="hub-item online" title="蓉政通在线">
+          <span class="hub-dot"></span>
+          <span class="hub-name">蓉政通</span>
+        </div>
+        <div class="hub-item online" title="融合通信在线">
+          <span class="hub-dot"></span>
+          <span class="hub-name">融合通信</span>
+        </div>
+        <div class="hub-item online" title="视频中枢在线">
+          <span class="hub-dot"></span>
+          <span class="hub-name">视频中枢</span>
+        </div>
+        <div class="hub-item online" title="数据中枢在线">
+          <span class="hub-dot"></span>
+          <span class="hub-name">数据中枢</span>
+        </div>
+        <div class="hub-item online" title="网络运行正常">
+          <span class="hub-dot"></span>
+          <span class="hub-name">专网</span>
+        </div>
       </div>
     </div>
 
@@ -22,13 +42,19 @@
       <div class="sub-glow-line"></div>
     </div>
 
-    <!-- 右侧区域：实时时钟与全屏控制 -->
+    <!-- 右侧区域：气象速览、实时时钟与全屏控制 -->
     <div class="header-right">
+      <div class="weather-tag">
+        <span class="w-icon">🌧️</span>
+        <span class="w-text">中雨 24℃</span>
+      </div>
+
       <div class="live-clock">
         <span class="date">{{ currentDate }}</span>
         <span class="time">{{ currentTime }}</span>
         <span class="week">{{ currentWeek }}</span>
       </div>
+
       <button class="fullscreen-btn" @click="toggleFullscreen" :title="isFullscreen ? '退出全屏' : '全屏显示'">
         <svg v-if="!isFullscreen" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
           <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
@@ -116,8 +142,8 @@ onUnmounted(() => {
 .header-left {
   display: flex;
   align-items: center;
-  gap: 20px;
-  width: 25%;
+  gap: 14px;
+  width: 28%;
 }
 
 .back-btn {
@@ -127,12 +153,13 @@ onUnmounted(() => {
   background: rgba(0, 229, 255, 0.08);
   border: 1px solid rgba(0, 229, 255, 0.35);
   color: #00e5ff;
-  font-size: 13px;
-  padding: 6px 14px;
+  font-size: 12px;
+  padding: 5px 10px;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.25s;
   backdrop-filter: blur(4px);
+  flex-shrink: 0;
 }
 .back-btn:hover {
   background: rgba(0, 229, 255, 0.2);
@@ -141,38 +168,35 @@ onUnmounted(() => {
   transform: translateY(-1px);
 }
 
-.status-indicator {
+.hub-status-group {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.pulse-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #00ff88;
-  box-shadow: 0 0 8px #00ff88;
-  animation: pulse 1.8s infinite;
-}
-.status-text {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  background: rgba(0, 240, 255, 0.04);
+  border: 1px solid rgba(0, 240, 255, 0.15);
+  border-radius: 20px;
+  padding: 4px 10px;
 }
 
-@keyframes pulse {
-  0% {
-    transform: scale(0.9);
-    box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7);
-  }
-  70% {
-    transform: scale(1.1);
-    box-shadow: 0 0 0 8px rgba(0, 255, 136, 0);
-  }
-  100% {
-    transform: scale(0.9);
-    box-shadow: 0 0 0 0 rgba(0, 255, 136, 0);
-  }
+.hub-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: default;
+}
+
+.hub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #52c41a;
+  box-shadow: 0 0 6px #52c41a;
+}
+
+.hub-name {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
 }
 
 /* 中间标题 */
@@ -188,9 +212,9 @@ onUnmounted(() => {
 .main-title {
   margin: 0;
   padding: 0 24px;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 800;
-  letter-spacing: 3px;
+  letter-spacing: 2px;
   background: linear-gradient(180deg, #ffffff 10%, #76d7ea 70%, #00f0ff 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -200,7 +224,7 @@ onUnmounted(() => {
 
 .title-decoration-left,
 .title-decoration-right {
-  width: 90px;
+  width: 80px;
   height: 2px;
   background: linear-gradient(90deg, transparent, #00f0ff);
 }
@@ -219,35 +243,49 @@ onUnmounted(() => {
   box-shadow: 0 0 10px #00f0ff;
 }
 
-/* 右侧时钟 */
+/* 右侧时钟与气象 */
 .header-right {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 20px;
-  width: 25%;
+  gap: 14px;
+  width: 28%;
+}
+
+.weather-tag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(0, 240, 255, 0.05);
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 12px;
+  color: #00f0ff;
+  white-space: nowrap;
 }
 
 .live-clock {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   font-family: 'Helvetica Neue', Arial, sans-serif;
   color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
 }
 .live-clock .date {
-  font-size: 13px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.6);
 }
 .live-clock .time {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: #00f0ff;
   letter-spacing: 1px;
   text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
 }
 .live-clock .week {
-  font-size: 12px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.6);
 }
 
@@ -255,14 +293,15 @@ onUnmounted(() => {
   background: rgba(0, 229, 255, 0.08);
   border: 1px solid rgba(0, 229, 255, 0.35);
   color: #00e5ff;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.25s;
+  flex-shrink: 0;
 }
 .fullscreen-btn:hover {
   background: rgba(0, 229, 255, 0.25);

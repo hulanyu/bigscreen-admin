@@ -9,6 +9,11 @@ import MapGeoFly from './MapGeoFly.vue'
 import VideoMonitor from './VideoMonitor.vue'
 import GaugeDashboard from './GaugeDashboard.vue'
 import WeatherEnvCard from './WeatherEnvCard.vue'
+import EmergencyEventCard from './EmergencyEventCard.vue'
+import CityLifelineCard from './CityLifelineCard.vue'
+import EmergencyResourceMatrix from './EmergencyResourceMatrix.vue'
+import PublicOpinionRadar from './PublicOpinionRadar.vue'
+import AiPatrolMonitor from './AiPatrolMonitor.vue'
 import type { SlotPosition, SlotConfig, WidgetCategory } from '@/types/screen'
 
 export interface WidgetMeta {
@@ -25,9 +30,49 @@ export const widgetRegistry: Record<string, WidgetMeta> = {
     type: 'MapGeoFly',
     name: '空间态势地图',
     category: 'map',
-    description: '中国核心骨干节点拓扑、动态粒子飞线与水波纹发光点',
+    description: '全域网格空间拓扑、动态粒子飞线、水波纹发光点与应急图层',
     component: MapGeoFly,
     defaultTitle: '全域空间网络态势感知',
+  },
+  EmergencyEventCard: {
+    type: 'EmergencyEventCard',
+    name: '突发事件调度看板',
+    category: 'emergency',
+    description: 'Ⅰ~Ⅳ级事件分级分类统计、流转处置进度、提级与一键催办',
+    component: EmergencyEventCard,
+    defaultTitle: '突发事件调度与工单进展',
+  },
+  CityLifelineCard: {
+    type: 'CityLifelineCard',
+    name: '城市生命线监测',
+    category: 'emergency',
+    description: '水电气网四维生命线健康度、河流水情警戒线与易涝积水深度',
+    component: CityLifelineCard,
+    defaultTitle: '城市生命线与管网水文监测',
+  },
+  EmergencyResourceMatrix: {
+    type: 'EmergencyResourceMatrix',
+    name: '应急队伍与物资装备',
+    category: 'emergency',
+    description: '救援抢险队伍执勤态势、抽水泵车与防汛物资储备、避难所负荷',
+    component: EmergencyResourceMatrix,
+    defaultTitle: '应急队伍与物资装备矩阵',
+  },
+  PublicOpinionRadar: {
+    type: 'PublicOpinionRadar',
+    name: '舆情社情与民意热点',
+    category: 'metric',
+    description: '24小时舆情声量趋势、情绪分析、热搜排行榜与群众求助流转',
+    component: PublicOpinionRadar,
+    defaultTitle: '舆情社情与民意热点分析',
+  },
+  AiPatrolMonitor: {
+    type: 'AiPatrolMonitor',
+    name: 'AI视频巡视与物联遥测',
+    category: 'ai',
+    description: '边缘视频AI隐患识别抓拍、置信度标注与市政IoT传感器网格',
+    component: AiPatrolMonitor,
+    defaultTitle: 'AI智能巡视与多维物联感知',
   },
   VideoMonitor: {
     type: 'VideoMonitor',

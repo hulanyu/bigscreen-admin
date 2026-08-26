@@ -172,6 +172,28 @@
             </div>
           </div>
         </div>
+
+        <!-- 当选择空白自定义大屏时，展示可选的 7 种网格布局骨架 -->
+        <div v-if="selectedTemplateId === 'blank'" class="layout-preset-section">
+          <div class="tpl-section-title" style="margin-top: 14px; margin-bottom: 8px">
+            🎨 选择画布网格排版骨架（支持自由拖拽编排与随时变通）：
+          </div>
+          <div class="layout-preset-grid">
+            <div
+              v-for="p in layoutPresets"
+              :key="p.id"
+              :class="['preset-card', { active: selectedBlankLayoutType === p.id }]"
+              @click="selectedBlankLayoutType = p.id"
+            >
+              <div class="preset-top">
+                <span class="preset-icon">{{ p.icon }}</span>
+                <span class="preset-name">{{ p.name }}</span>
+                <span class="preset-tag">{{ p.slots.length }}插槽</span>
+              </div>
+              <div class="preset-desc">{{ p.description }}</div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <a-form
@@ -269,7 +291,8 @@ import {
 import { formatDateTime } from '@/utils/format'
 import ScreenPublishModal from '@/components/screen/ScreenPublishModal.vue'
 import { industryTemplates, getTemplateById } from '@/components/screen/templates/industryTemplates'
-import { getEmptySevenSlots } from '@/components/screen/widgets'
+import { layoutPresets, getEmptyLayout } from '@/components/screen/layouts/layoutPresets'
+import type { LayoutType } from '@/types/screen'
 
 const router = useRouter()
 
@@ -386,6 +409,7 @@ const defaultForm = {
 }
 const formData = reactive({ ...defaultForm })
 const selectedTemplateId = ref<string>('blank')
+const selectedBlankLayoutType = ref<LayoutType>('classic-3-1-3')
 const selectedTemplateLayout = ref<any>(null)
 
 function selectTemplate(tplId: string) {
@@ -410,6 +434,7 @@ function handleCreate() {
   isEdit.value = false
   editingId.value = null
   selectedTemplateId.value = 'blank'
+  selectedBlankLayoutType.value = 'classic-3-1-3'
   selectTemplate('blank')
   modalVisible.value = true
 }
@@ -447,9 +472,9 @@ async function handleModalOk() {
       message.success('大屏信息更新成功')
     } else {
       if (selectedTemplateLayout.value) {
-        payload.layout = JSON.stringify(selectedTemplateLayout.value) as any
+        payload.layout = JSON.stringify({ type: 'classic-3-1-3', slots: selectedTemplateLayout.value }) as any
       } else {
-        payload.layout = JSON.stringify(getEmptySevenSlots()) as any
+        payload.layout = JSON.stringify(getEmptyLayout(selectedBlankLayoutType.value)) as any
       }
       await createScreen(payload)
       message.success('大屏创建成功')
@@ -670,6 +695,75 @@ onMounted(() => {
   font-size: 11px;
   color: #64748b;
   line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 网格排版骨架卡片 */
+.layout-preset-section {
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 10px;
+}
+.layout-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.preset-card {
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.preset-card:hover {
+  border-color: #38bdf8;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.preset-card.active {
+  border-color: #0284c7;
+  background: #f0f9ff;
+  box-shadow: 0 0 0 1px #0284c7;
+}
+.preset-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.preset-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+.preset-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.preset-tag {
+  font-size: 10px;
+  background: rgba(2, 132, 199, 0.1);
+  color: #0284c7;
+  border-radius: 3px;
+  padding: 0 4px;
+  line-height: 14px;
+  font-weight: 500;
+}
+.preset-desc {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

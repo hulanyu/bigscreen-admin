@@ -16,7 +16,7 @@ export type SlotPosition =
   | 'rightBottom'
 
 // 物料组件分类
-export type WidgetCategory = 'chart' | 'map' | 'media' | 'metric' | 'table'
+export type WidgetCategory = 'chart' | 'map' | 'media' | 'metric' | 'table' | 'emergency' | 'ai' | 'iot'
 
 // 地图点位与飞线数据结构
 export interface MapPointData {
@@ -84,6 +84,22 @@ export interface DataSourceConfig {
   staticData?: any            // 静态数据
 }
 
+// 网格排版布局类型
+export type LayoutType =
+  | 'classic-3-1-3'
+  | 'grid-2-1-2'
+  | 'grid-2x2'
+  | 'grid-3x2'
+  | 'equal-3col'
+  | 'hero-center-bottom'
+  | 'grid-3x3'
+
+// 结构化大屏布局配置
+export interface ScreenLayoutConfig {
+  type?: LayoutType | string
+  slots: Record<string, SlotConfig | null>
+}
+
 // 大屏页面
 export interface ScreenPage {
   id?: number
@@ -93,7 +109,7 @@ export interface ScreenPage {
   width: number               // 画布宽度
   height: number              // 画布高度
   bgColor: string             // 背景色
-  layout: Record<SlotPosition, SlotConfig | null>  // 七个插槽的配置
+  layout: ScreenLayoutConfig | Record<string, SlotConfig | null> | any  // 插槽布局配置
   version: number             // 版本号（发布时+1）
   createTime?: string
   updateTime?: string

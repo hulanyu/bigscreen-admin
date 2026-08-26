@@ -430,8 +430,238 @@ export const industryTemplates: IndustryTemplate[] = [
       },
     },
   },
+  {
+    id: 'city-emergency-command',
+    name: '智慧城市融合应急指挥调度中枢',
+    tag: '融合应急指挥',
+    icon: '🚨',
+    color: '#ff4d4f',
+    description: '城市生命线水文监测、突发事件派发处置、AI智能巡视、舆情热搜与应急队伍物资矩阵',
+    bgColor: '#061329',
+    width: 1920,
+    height: 1080,
+    layout: {
+      leftTop: {
+        component: 'EmergencyEventCard',
+        props: { title: '突发事件调度与工单进展' },
+        dataSource: {
+          type: 'static',
+          staticData: {
+            totalCount: 18,
+            pendingCount: 2,
+            handlingCount: 5,
+            doneCount: 11,
+            levelCounts: { l1: 1, l2: 2, l3: 4, l4: 11 },
+            events: [
+              { id: 'e1', title: '天府大道与会龙大道交汇处突发严重积水险情', level: 1, levelName: 'Ⅰ级红色', location: '中和街道天府大道南', commander: '王建国 (区应急局)', time: '09:28:15', status: 'handling', statusText: '处置中', progress: 65 },
+              { id: 'e2', title: '天府五街地铁站C口周边管网溢流预警', level: 2, levelName: 'Ⅱ级橙色', location: '桂溪街道天府五街', commander: '李强 (区防汛办)', time: '09:15:40', status: 'handling', statusText: '处置中', progress: 40 },
+              { id: 'e3', title: '剑南大道次干道电缆沟水浸告警', level: 3, levelName: 'Ⅲ级黄色', location: '剑南大道中段辅道', commander: '张伟 (电力抢修队)', time: '08:50:22', status: 'pending', statusText: '待派发', progress: 15 },
+              { id: 'e4', title: '锦城大道与益州大道交叉口信号灯故障', level: 4, levelName: 'Ⅳ级蓝色', location: '石羊街道锦城大道', commander: '刘洋 (交警铁骑)', time: '08:30:10', status: 'done', statusText: '已结案', progress: 100 },
+            ],
+          },
+        },
+      },
+      leftMiddle: {
+        component: 'CityLifelineCard',
+        props: { title: '城市生命线与管网水文监测' },
+        dataSource: {
+          type: 'static',
+          staticData: {
+            waterHealth: 99.2,
+            powerHealth: 98.6,
+            gasHealth: 99.8,
+            telecomHealth: 100,
+            overWarningCount: 0,
+            rivers: [
+              { name: '府河高新段', currentLevel: 4.2, warningLevel: 5.0, guaranteeLevel: 6.2, flow: 820, status: '正常' },
+              { name: '锦江中和段', currentLevel: 3.8, warningLevel: 4.5, guaranteeLevel: 5.5, flow: 650, status: '正常' },
+              { name: '栏杆堰高新段', currentLevel: 2.7, warningLevel: 2.8, guaranteeLevel: 3.5, flow: 180, status: '接近警戒' },
+            ],
+            waterloggingPoints: [
+              { id: 'w1', name: '天府大道与会龙大道口', depth: 45, status: '处置中', time: '09:28' },
+              { id: 'w2', name: '天府五街地铁站C口', depth: 32, status: '处置中', time: '09:15' },
+              { id: 'w3', name: '剑南大道天府二街口', depth: 18, status: '已封控', time: '09:10' },
+              { id: 'w4', name: '锦城大道与益州大道口', depth: 8, status: '已疏通', time: '08:50' },
+            ],
+          },
+        },
+      },
+      leftBottom: {
+        component: 'PublicOpinionRadar',
+        props: { title: '舆情社情与民意热点分析' },
+        dataSource: {
+          type: 'static',
+          staticData: {
+            totalVolume: '1.25',
+            positiveRate: 76.5,
+            sensitiveCount: 18,
+            responseRate: 96.2,
+            hotTopics: [
+              { title: '天府大道暴雨积水应急抢险进度', heat: '8.9w' },
+              { title: '高新区地铁与公交临时运行调整公告', heat: '6.4w' },
+              { title: '中和街道排水泵站紧急抽排作业', heat: '4.8w' },
+              { title: '气象台发布暴雨橙色预警信号', heat: '3.9w' },
+            ],
+            appeals: [
+              { id: 'a1', user: '市民*女士 (138****1234)', content: '天府二街剑南大道交汇处路面积水已过膝盖，车辆涉水熄火求助', location: '桂溪街道天府二街', status: '处置中', time: '09:25' },
+              { id: 'a2', user: '网民*先生 (139****8899)', content: '小区地下车库入口沙袋不足，请求支援移动抽水泵', location: '中和街道中柏路某小区', status: '已转办', time: '09:12' },
+            ],
+          },
+        },
+      },
+      center: {
+        component: 'MapGeoFly',
+        props: { title: '成都市高新区全域应急网格态势图' },
+        dataSource: {
+          type: 'static',
+        },
+      },
+      rightTop: {
+        component: 'VideoMonitor',
+        props: { title: '重点立交桥梁与防汛泵站视频监控' },
+        dataSource: {
+          type: 'static',
+          staticData: {
+            channels: [
+              { id: 'EMG-01', name: '中和街道天府大道立交', location: '天府大道南段下穿', status: 'alert', resolution: '4K', fps: 60 },
+              { id: 'EMG-02', name: '桂溪街道天府五街路口', location: '天府五街地铁站口', status: 'online', resolution: '1080P', fps: 30 },
+              { id: 'EMG-03', name: '中和雨水强排泵站机房', location: '泵站核心汇水池', status: 'online', resolution: '1080P', fps: 30 },
+              { id: 'EMG-04', name: '府河高新段水闸枢纽', location: '府河高新水闸监控点', status: 'online', resolution: '1080P', fps: 30 },
+            ],
+          },
+        },
+      },
+      rightMiddle: {
+        component: 'AiPatrolMonitor',
+        props: { title: 'AI智能视频巡视与物联感知' },
+        dataSource: {
+          type: 'static',
+          staticData: {
+            patrolRounds: 24,
+            detectedAlerts: 18,
+            pendingVerify: 3,
+            accuracy: '98.5%',
+            snapshots: [
+              { id: 's1', title: '路面大面积积水检测预警', tag: '占道积水', confidence: 96, camera: '枪机-042', location: '天府大道中和立交辅道', status: 'pending', statusText: '待核实', time: '09:28:30' },
+              { id: 's2', title: '防汛应急车道车辆违停阻占', tag: '车道占用', confidence: 93, camera: '球机-108', location: '剑南大道天府五街路口', status: 'dispatched', statusText: '已派单', time: '09:16:12' },
+              { id: 's3', title: '地下雨水管井异常溢水', tag: '管网溢流', confidence: 98, camera: '微卡口-015', location: '中柏路朝阳路口', status: 'verified', statusText: '已确认', time: '09:05:40' },
+            ],
+            iotSensors: [
+              { name: '中和雨水泵站', value: '4.2', unit: 'm³/s 流量', online: true },
+              { name: '府河高新闸门', value: '85', unit: '% 开度', online: true },
+              { name: '中和调蓄池', value: '3.2', unit: 'm 水位', online: true },
+              { name: '新川排水管压', value: '0.42', unit: 'MPa 管压', online: true },
+            ],
+          },
+        },
+      },
+      rightBottom: {
+        component: 'EmergencyResourceMatrix',
+        props: { title: '应急救援队伍与装备物资矩阵' },
+        dataSource: {
+          type: 'static',
+          staticData: {
+            teamsOnDuty: 12,
+            teamsOnSite: 6,
+            teamsInTransit: 3,
+            equipment: [
+              { name: '大功率排水泵车', total: 12, available: 8, deployed: 4, unit: '台' },
+              { name: '龙吸水特种车', total: 6, available: 4, deployed: 2, unit: '台' },
+              { name: '抢险冲锋舟', total: 18, available: 14, deployed: 4, unit: '艘' },
+              { name: '防汛沙袋储备', total: 50000, available: 32000, deployed: 18000, unit: '条' },
+              { name: '应急发电照明车', total: 36, available: 22, deployed: 14, unit: '台' },
+            ],
+            shelters: [
+              { name: '高新体育中心避难所', capacity: 5000, used: 1200, remaining: 3800 },
+              { name: '桂溪公园地下避难区', capacity: 2000, used: 300, remaining: 1700 },
+              { name: '中和社区综合服务中心', capacity: 800, used: 120, remaining: 680 },
+            ],
+          },
+        },
+      },
+    },
+  },
+  {
+    id: 'flood-prevention-lifeline',
+    name: '城市防汛排涝与水利应急监测平台',
+    tag: '防汛水利应急',
+    icon: '🌊',
+    color: '#00f0ff',
+    description: '降雨趋势气象遥感、河流水位警戒、地下管网液位、强排水泵负荷与防汛抢险装备调度',
+    bgColor: '#041833',
+    width: 1920,
+    height: 1080,
+    layout: {
+      leftTop: {
+        component: 'WeatherEnvCard',
+        props: { title: '气象水文与雷达降雨走势' },
+        dataSource: {
+          type: 'static',
+          staticData: {
+            city: '高新区·防汛水文站',
+            temperature: 23,
+            weather: '大到暴雨',
+            humidity: 92,
+            aqi: 20,
+            aqiLevel: '优',
+            windSpeed: '东北风 4级 (降雨量 45mm/h)',
+          },
+        },
+      },
+      leftMiddle: {
+        component: 'CityLifelineCard',
+        props: { title: '河道水位警戒与易涝积水深度' },
+        dataSource: {
+          type: 'static',
+        },
+      },
+      leftBottom: {
+        component: 'EmergencyEventCard',
+        props: { title: '防汛排涝应急事件闭环' },
+        dataSource: {
+          type: 'static',
+        },
+      },
+      center: {
+        component: 'MapGeoFly',
+        props: { title: '城市防汛排涝防线空间作战图' },
+        dataSource: {
+          type: 'static',
+        },
+      },
+      rightTop: {
+        component: 'VideoMonitor',
+        props: { title: '关键立交下穿与排涝闸门视频监控' },
+        dataSource: {
+          type: 'static',
+        },
+      },
+      rightMiddle: {
+        component: 'EmergencyResourceMatrix',
+        props: { title: '防汛抢险队伍与抽水泵车储备' },
+        dataSource: {
+          type: 'static',
+        },
+      },
+      rightBottom: {
+        component: 'GaugeDashboard',
+        props: { title: '强排泵站总排量与水泵负荷' },
+        dataSource: {
+          type: 'static',
+          staticData: {
+            value: 84.6,
+            min: 0,
+            max: 100,
+            unit: '%',
+            title: '泵站强排负荷',
+          },
+        },
+      },
+    },
+  },
 ]
 
 export function getTemplateById(id: string): IndustryTemplate | undefined {
   return industryTemplates.find((t) => t.id === id)
 }
+
