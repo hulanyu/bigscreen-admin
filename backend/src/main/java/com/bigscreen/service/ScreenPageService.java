@@ -10,4 +10,7 @@ public interface ScreenPageService extends IService<ScreenPage> {
 
     /** 下线大屏 */
     void offline(Long id);
+
+    /** 复制/克隆大屏 */
+    ScreenPage copy(Long id);
 }

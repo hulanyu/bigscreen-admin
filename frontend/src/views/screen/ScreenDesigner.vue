@@ -33,7 +33,29 @@
       </div>
 
       <div class="header-right">
-        <a-space :size="10">
+        <a-space :size="8">
+          <!-- 撤销 / 重做 -->
+          <a-button
+            :disabled="!canUndo"
+            @click="handleUndo"
+            ghost
+            title="撤销 (Ctrl+Z)"
+            style="padding: 4px 8px"
+          >
+            <template #icon><UndoOutlined /></template>
+          </a-button>
+          <a-button
+            :disabled="!canRedo"
+            @click="handleRedo"
+            ghost
+            title="重做 (Ctrl+Y)"
+            style="padding: 4px 8px"
+          >
+            <template #icon><RedoOutlined /></template>
+          </a-button>
+
+          <div class="divider-line"></div>
+
           <!-- 切换网格布局结构 -->
           <a-dropdown>
             <a-button ghost style="color: #00f0ff; border-color: #00f0ff">
@@ -96,7 +118,7 @@
           </a-button>
           <a-button type="primary" :loading="saving" @click="handleSave" class="save-btn">
             <template #icon><SaveOutlined /></template>
-            保存配置
+            保存 (Ctrl+S)
           </a-button>
           <a-button
             type="primary"
@@ -116,11 +138,36 @@
       <aside class="left-palette">
         <div class="panel-header">
           <span class="panel-title">组件物料库</span>
-          <span class="panel-tip">点击或拖拽至插槽</span>
+          <span class="panel-tip">{{ filteredWidgetList.length }} 款可用</span>
         </div>
+
+        <!-- 关键词搜索与分类筛选 -->
+        <div class="palette-filter-area">
+          <a-input
+            v-model:value="widgetSearchText"
+            placeholder="搜索组件名称或功能..."
+            allow-clear
+            size="small"
+            class="widget-search-input"
+          >
+            <template #prefix><SearchOutlined style="color: rgba(0, 240, 255, 0.5)" /></template>
+          </a-input>
+
+          <div class="category-pills-row">
+            <span
+              v-for="cat in widgetCategories"
+              :key="cat.key"
+              :class="['cat-pill', { active: selectedCategory === cat.key }]"
+              @click="selectedCategory = cat.key"
+            >
+              {{ cat.label }}
+            </span>
+          </div>
+        </div>
+
         <div class="widgets-list">
           <div
-            v-for="widget in widgetList"
+            v-for="widget in filteredWidgetList"
             :key="widget.type"
             class="widget-item"
             draggable="true"
@@ -138,7 +185,7 @@
               @click="applyWidgetToActiveSlot(widget.type)"
               :title="`应用到当前选中插槽 [${activeSlotKey ? currentSlotNameMap[activeSlotKey] : '未选择'}]`"
             >
-              应用
+              装填
             </button>
           </div>
         </div>
@@ -432,6 +479,7 @@
                     @click.stop="selectSlot(pos)"
                     @dragstart="onSlotDragStart($event, pos)"
                     @dragover.prevent="onSlotDragOver($event, pos)"
+                    @dragover="onSlotDragOver($event, pos)"
                     @dragleave="onSlotDragLeave($event, pos)"
                     @drop="onDropSlot($event, pos)"
                   >
@@ -511,6 +559,7 @@
                     v-model:value="activeSlotProps.title"
                     placeholder="自定义卡片标题"
                     :maxlength="30"
+                    @change="recordHistory"
                   />
                 </div>
 
@@ -519,7 +568,7 @@
                 <!-- 数据源类型 -->
                 <div class="form-group">
                   <label class="form-label">数据接入方式</label>
-                  <a-radio-group v-model:value="activeSlotDataSource.type" size="small">
+                  <a-radio-group v-model:value="activeSlotDataSource.type" size="small" @change="recordHistory">
                     <a-radio-button value="static">静态 Mock 数据</a-radio-button>
                     <a-radio-button value="api">实时 API 轮询</a-radio-button>
                   </a-radio-group>
@@ -532,6 +581,7 @@
                     <a-input
                       v-model:value="activeSlotDataSource.url"
                       placeholder="https://api.example.com/data"
+                      @change="recordHistory"
                     />
                   </div>
                   <div class="sub-form-item">
@@ -542,6 +592,7 @@
                       :max="3600"
                       style="width: 100%"
                       addon-after="秒"
+                      @change="recordHistory"
                     />
                   </div>
                 </div>
@@ -567,7 +618,7 @@
                 <div class="danger-zone">
                   <a-button danger block @click="clearSlot(activeSlotKey!)">
                     <template #icon><DeleteOutlined /></template>
-                    清空该插槽组件
+                    清空该插槽组件 (Delete)
                   </a-button>
                 </div>
               </template>
@@ -600,9 +651,28 @@
                   <a-input-number v-model:value="screenInfo.height" :min="600" addon-after="高" />
                 </a-space>
               </div>
+
+              <!-- 暗黑科技风预设主题底色 -->
               <div class="form-group">
-                <label class="form-label">背景颜色</label>
-                <a-input v-model:value="screenInfo.bgColor" placeholder="#0a1a2e">
+                <label class="form-label">预设科技主题底色</label>
+                <div class="theme-presets-grid">
+                  <div
+                    v-for="theme in themePresets"
+                    :key="theme.color"
+                    :class="['theme-chip', { active: screenInfo.bgColor === theme.color }]"
+                    :style="{ backgroundColor: theme.color }"
+                    @click="setThemeBgColor(theme.color)"
+                    :title="theme.name"
+                  >
+                    <span class="theme-chip-dot"></span>
+                    <span class="theme-name">{{ theme.name }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">自定义背景颜色</label>
+                <a-input v-model:value="screenInfo.bgColor" placeholder="#0a1a2e" @change="recordHistory">
                   <template #prefix>
                     <div
                       :style="{
@@ -648,7 +718,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import {
@@ -675,6 +745,9 @@ import {
   TeamOutlined,
   MessageOutlined,
   ScanOutlined,
+  UndoOutlined,
+  RedoOutlined,
+  SearchOutlined,
 } from '@ant-design/icons-vue'
 import type { SlotConfig, LayoutType } from '@/types/screen'
 import { getScreenDetail, updateScreen, publishScreen } from '@/api/screen'
@@ -712,7 +785,7 @@ const screenInfo = reactive({
   status: 'draft',
 })
 
-// 响应式布局状态（包含布局类型与插槽数据）
+// 响应式布局状态
 const layoutState = ref<{
   type: LayoutType
   slots: Record<string, SlotConfig | null>
@@ -733,7 +806,79 @@ const statusText = computed(() => {
   }
 })
 
+// --- 撤销 / 重做 (Undo / Redo) 历史记录栈 ---
+const historyStack = ref<string[]>([])
+const historyIndex = ref<number>(-1)
+const isHistoryOperation = ref(false)
+
+function recordHistory() {
+  if (isHistoryOperation.value) return
+  const snapshot = JSON.stringify({
+    layout: layoutState.value,
+    bgColor: screenInfo.bgColor,
+  })
+  if (historyIndex.value < historyStack.value.length - 1) {
+    historyStack.value = historyStack.value.slice(0, historyIndex.value + 1)
+  }
+  historyStack.value.push(snapshot)
+  if (historyStack.value.length > 30) {
+    historyStack.value.shift()
+  }
+  historyIndex.value = historyStack.value.length - 1
+}
+
+const canUndo = computed(() => historyIndex.value > 0)
+const canRedo = computed(() => historyIndex.value < historyStack.value.length - 1)
+
+function handleUndo() {
+  if (!canUndo.value) return
+  historyIndex.value -= 1
+  const snapshot = JSON.parse(historyStack.value[historyIndex.value])
+  isHistoryOperation.value = true
+  layoutState.value = snapshot.layout
+  if (snapshot.bgColor) screenInfo.bgColor = snapshot.bgColor
+  isHistoryOperation.value = false
+  message.info('已撤销上一步操作')
+}
+
+function handleRedo() {
+  if (!canRedo.value) return
+  historyIndex.value += 1
+  const snapshot = JSON.parse(historyStack.value[historyIndex.value])
+  isHistoryOperation.value = true
+  layoutState.value = snapshot.layout
+  if (snapshot.bgColor) screenInfo.bgColor = snapshot.bgColor
+  isHistoryOperation.value = false
+  message.info('已重做操作')
+}
+
+// --- 物料组件库搜索与分类过滤 ---
+const widgetSearchText = ref('')
+const selectedCategory = ref('all')
+
+const widgetCategories = [
+  { key: 'all', label: '全部' },
+  { key: 'chart', label: '图表' },
+  { key: 'metric', label: '指标' },
+  { key: 'emergency', label: '应急' },
+  { key: 'ai', label: 'AI感知' },
+  { key: 'media', label: '视频' },
+  { key: 'map', label: '地图' },
+  { key: 'table', label: '表格' },
+]
+
 const widgetList = computed(() => Object.values(widgetRegistry))
+
+const filteredWidgetList = computed(() => {
+  return widgetList.value.filter((w) => {
+    const matchCat = selectedCategory.value === 'all' || w.category === selectedCategory.value
+    const matchSearch =
+      !widgetSearchText.value.trim() ||
+      w.name.toLowerCase().includes(widgetSearchText.value.toLowerCase()) ||
+      w.description.toLowerCase().includes(widgetSearchText.value.toLowerCase())
+    return matchCat && matchSearch
+  })
+})
 
 function getWidgetIcon(type: string) {
   switch (type) {
@@ -771,10 +916,26 @@ function getWidgetIcon(type: string) {
   }
 }
 
+// --- 主题底色预设 ---
+const themePresets = [
+  { name: '深邃科技蓝', color: '#0a1a2e' },
+  { name: '星空极夜黑', color: '#050b14' },
+  { name: '水利深渊青', color: '#041833' },
+  { name: '应急警戒红', color: '#1f0d14' },
+  { name: '量子紫晶夜', color: '#130924' },
+]
+
+function setThemeBgColor(color: string) {
+  screenInfo.bgColor = color
+  recordHistory()
+  message.success(`已应用底色主题：${color}`)
+}
+
 // --- 布局结构切换 ---
 function handleSwitchLayout(newType: LayoutType) {
   if (layoutState.value.type === newType) return
   layoutState.value = migrateLayoutSlots(layoutState.value, newType)
+  recordHistory()
   const preset = getPresetById(newType)
   message.success(`已切换为【${preset.name}】网格布局结构！`)
   if (activeSlotKey.value && !(activeSlotKey.value in layoutState.value.slots)) {
@@ -837,6 +998,7 @@ function onJsonChange(e: any) {
   if (!val.trim()) {
     if (activeSlotKey.value && layoutState.value.slots[activeSlotKey.value]) {
       layoutState.value.slots[activeSlotKey.value]!.dataSource.staticData = undefined
+      recordHistory()
     }
     jsonError.value = ''
     return
@@ -845,6 +1007,7 @@ function onJsonChange(e: any) {
     const parsed = JSON.parse(val)
     if (activeSlotKey.value && layoutState.value.slots[activeSlotKey.value]) {
       layoutState.value.slots[activeSlotKey.value]!.dataSource.staticData = parsed
+      recordHistory()
     }
     jsonError.value = ''
   } catch (err: any) {
@@ -861,6 +1024,7 @@ function resetCurrentSlotData() {
       props: { title: widgetRegistry[currentWidget].defaultTitle },
       dataSource: { type: 'static' },
     }
+    recordHistory()
     message.success('已恢复为默认初始数据')
   }
 }
@@ -875,6 +1039,7 @@ function onWidgetSelectChange(val: any) {
 function changeSlotWidget(pos: string, componentType: string) {
   if (!componentType) {
     layoutState.value.slots[pos] = null
+    recordHistory()
     return
   }
   const meta = widgetRegistry[componentType]
@@ -883,6 +1048,7 @@ function changeSlotWidget(pos: string, componentType: string) {
     props: { title: meta?.defaultTitle || '数据卡片' },
     dataSource: { type: 'static' },
   }
+  recordHistory()
 }
 
 function applyWidgetToActiveSlot(componentType: string) {
@@ -895,6 +1061,7 @@ function applyWidgetToActiveSlot(componentType: string) {
 
 function clearSlot(pos: string) {
   layoutState.value.slots[pos] = null
+  recordHistory()
   message.success(`已清空 [${currentSlotNameMap.value[pos] || pos}] 插槽内容`)
 }
 
@@ -951,6 +1118,7 @@ function onDropSlot(e: DragEvent, targetPos: string) {
 
         layoutState.value.slots[fromPos] = targetContent
         layoutState.value.slots[targetPos] = fromContent
+        recordHistory()
 
         selectSlot(targetPos)
         if (targetContent) {
@@ -1038,12 +1206,14 @@ function applyIndustryTemplate(tplId: string) {
   screenInfo.bgColor = tpl.bgColor
   screenInfo.width = tpl.width
   screenInfo.height = tpl.height
+  recordHistory()
   message.success(`已一键套用【${tpl.name}】行业模版方案！`)
 }
 
 function handleClearAllSlots() {
   layoutState.value = getEmptyLayout(layoutState.value.type)
   activeSlotKey.value = null
+  recordHistory()
   message.success('已清空画布所有插槽，恢复空白排版')
 }
 
@@ -1052,6 +1222,7 @@ function handleResetPreset() {
     type: 'classic-3-1-3',
     slots: getDefaultSevenSlots(),
   }
+  recordHistory()
   message.success('已重置为默认推荐七插槽布局')
 }
 
@@ -1084,6 +1255,44 @@ async function onPublishSuccess() {
   publishModalVisible.value = false
 }
 
+// --- 全局键盘快捷键监听 ---
+function handleKeydown(e: KeyboardEvent) {
+  const targetTag = (e.target as HTMLElement)?.tagName
+  const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(targetTag)
+
+  // Ctrl+S / Cmd+S 保存
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault()
+    handleSave()
+    return
+  }
+
+  if (!isInput) {
+    // Ctrl+Z / Cmd+Z 撤销
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+      e.preventDefault()
+      handleUndo()
+      return
+    }
+    // Ctrl+Y / Cmd+Y / Cmd+Shift+Z 重做
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))
+    ) {
+      e.preventDefault()
+      handleRedo()
+      return
+    }
+    // Delete 快捷键清空选中插槽
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (activeSlotKey.value && layoutState.value.slots[activeSlotKey.value]) {
+        e.preventDefault()
+        clearSlot(activeSlotKey.value)
+      }
+    }
+  }
+}
+
 // --- 初始化加载 ---
 async function fetchScreenData() {
   try {
@@ -1097,6 +1306,9 @@ async function fetchScreenData() {
     screenVersion.value = res.version || 1
 
     layoutState.value = normalizeLayout(res.layout)
+    // 初始化历史记录栈
+    historyStack.value = [JSON.stringify({ layout: layoutState.value, bgColor: screenInfo.bgColor })]
+    historyIndex.value = 0
   } catch {
     // 拦截器处理
   }
@@ -1104,6 +1316,11 @@ async function fetchScreenData() {
 
 onMounted(() => {
   fetchScreenData()
+  window.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
 })
 </script>
 
@@ -1230,7 +1447,7 @@ onMounted(() => {
 
 /* 左侧物料库 */
 .left-palette {
-  width: 250px;
+  width: 260px;
   background: #091629;
   border-right: 1px solid rgba(0, 240, 255, 0.15);
   display: flex;
@@ -1252,7 +1469,46 @@ onMounted(() => {
 }
 .panel-tip {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.palette-filter-area {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.widget-search-input :deep(.ant-input) {
+  background: rgba(0, 20, 45, 0.6);
+  border-color: rgba(0, 240, 255, 0.25);
+  color: #fff;
+  font-size: 12px;
+}
+
+.category-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cat-pill {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.cat-pill:hover {
+  color: #00f0ff;
+  background: rgba(0, 240, 255, 0.1);
+}
+.cat-pill.active {
+  background: #00f0ff;
+  color: #000;
+  font-weight: 600;
 }
 
 .widgets-list {
@@ -1630,6 +1886,42 @@ onMounted(() => {
   flex-direction: column;
   gap: 4px;
   margin-bottom: 8px;
+}
+
+/* 主题底色预设 */
+.theme-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.theme-chip {
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.theme-chip:hover {
+  border-color: #00f0ff;
+  transform: translateY(-1px);
+}
+.theme-chip.active {
+  border-color: #00f0ff;
+  box-shadow: 0 0 0 1px #00f0ff;
+}
+.theme-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00f0ff;
+  box-shadow: 0 0 4px #00f0ff;
+}
+.theme-name {
+  font-size: 11px;
+  color: #e6f7ff;
 }
 
 .json-header {

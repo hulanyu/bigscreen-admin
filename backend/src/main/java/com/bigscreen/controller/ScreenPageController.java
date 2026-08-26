@@ -84,6 +84,22 @@ public class ScreenPageController {
         return Result.ok();
     }
 
+    /** 复制大屏 */
+    @PostMapping("/{id}/copy")
+    public Result<ScreenPage> copy(@PathVariable Long id) {
+        ScreenPage copy = screenPageService.copy(id);
+        return Result.ok(copy);
+    }
+
+    /** 批量删除 */
+    @PostMapping("/batch-delete")
+    public Result<Void> batchDelete(@RequestBody java.util.List<Long> ids) {
+        if (ids != null && !ids.isEmpty()) {
+            screenPageService.removeByIds(ids);
+        }
+        return Result.ok();
+    }
+
     /** 下线 */
     @PostMapping("/{id}/offline")
     public Result<Void> offline(@PathVariable Long id) {

@@ -30,4 +30,23 @@ public class ScreenPageServiceImpl extends ServiceImpl<ScreenPageMapper, ScreenP
         page.setStatus("offline");
         updateById(page);
     }
+
+    @Override
+    public ScreenPage copy(Long id) {
+        ScreenPage original = getById(id);
+        if (original == null) {
+            throw new RuntimeException("大屏不存在");
+        }
+        ScreenPage copy = new ScreenPage();
+        copy.setName(original.getName() + " - 副本");
+        copy.setDescription(original.getDescription());
+        copy.setWidth(original.getWidth());
+        copy.setHeight(original.getHeight());
+        copy.setBgColor(original.getBgColor());
+        copy.setLayout(original.getLayout());
+        copy.setStatus("draft");
+        copy.setVersion(1);
+        save(copy);
+        return copy;
+    }
 }

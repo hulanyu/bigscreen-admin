@@ -35,3 +35,13 @@ export function publishScreen(id: number): Promise<void> {
 export function offlineScreen(id: number): Promise<void> {
   return request.post(`/screen/${id}/offline`)
 }
+
+/** 复制/克隆大屏 */
+export function copyScreen(id: number): Promise<ScreenPage> {
+  return request.post(`/screen/${id}/copy`)
+}
+
+/** 批量删除大屏 */
+export function batchDeleteScreens(ids: number[]): Promise<void> {
+  return request.post('/screen/batch-delete', ids)
+}
