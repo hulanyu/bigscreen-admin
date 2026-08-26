@@ -269,6 +269,7 @@ import {
 import { formatDateTime } from '@/utils/format'
 import ScreenPublishModal from '@/components/screen/ScreenPublishModal.vue'
 import { industryTemplates, getTemplateById } from '@/components/screen/templates/industryTemplates'
+import { getEmptySevenSlots } from '@/components/screen/widgets'
 
 const router = useRouter()
 
@@ -384,7 +385,7 @@ const defaultForm = {
   bgColor: '#0a1a2e',
 }
 const formData = reactive({ ...defaultForm })
-const selectedTemplateId = ref<string>('traffic-command')
+const selectedTemplateId = ref<string>('blank')
 const selectedTemplateLayout = ref<any>(null)
 
 function selectTemplate(tplId: string) {
@@ -408,8 +409,8 @@ function selectTemplate(tplId: string) {
 function handleCreate() {
   isEdit.value = false
   editingId.value = null
-  selectedTemplateId.value = 'traffic-command'
-  selectTemplate('traffic-command')
+  selectedTemplateId.value = 'blank'
+  selectTemplate('blank')
   modalVisible.value = true
 }
 
@@ -447,6 +448,8 @@ async function handleModalOk() {
     } else {
       if (selectedTemplateLayout.value) {
         payload.layout = JSON.stringify(selectedTemplateLayout.value) as any
+      } else {
+        payload.layout = JSON.stringify(getEmptySevenSlots()) as any
       }
       await createScreen(payload)
       message.success('大屏创建成功')

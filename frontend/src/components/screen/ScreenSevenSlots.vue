@@ -3,82 +3,110 @@
     <!-- 左侧 3 插槽列 -->
     <div class="slot-column side-column">
       <div class="slot-item">
-        <ScreenCard :title="getSlotTitle('leftTop')" @maximize="openSpotlight('leftTop')">
+        <ScreenCard
+          v-if="resolveWidget('leftTop')"
+          :title="getSlotTitle('leftTop')"
+          @maximize="openSpotlight('leftTop')"
+        >
           <component
             :is="resolveWidget('leftTop')"
-            v-if="resolveWidget('leftTop')"
             :data="getSlotData('leftTop')"
             :config="getSlotConfig('leftTop')"
           />
         </ScreenCard>
+        <div v-else class="empty-slot-block"></div>
       </div>
       <div class="slot-item">
-        <ScreenCard :title="getSlotTitle('leftMiddle')" @maximize="openSpotlight('leftMiddle')">
+        <ScreenCard
+          v-if="resolveWidget('leftMiddle')"
+          :title="getSlotTitle('leftMiddle')"
+          @maximize="openSpotlight('leftMiddle')"
+        >
           <component
             :is="resolveWidget('leftMiddle')"
-            v-if="resolveWidget('leftMiddle')"
             :data="getSlotData('leftMiddle')"
             :config="getSlotConfig('leftMiddle')"
           />
         </ScreenCard>
+        <div v-else class="empty-slot-block"></div>
       </div>
       <div class="slot-item">
-        <ScreenCard :title="getSlotTitle('leftBottom')" @maximize="openSpotlight('leftBottom')">
+        <ScreenCard
+          v-if="resolveWidget('leftBottom')"
+          :title="getSlotTitle('leftBottom')"
+          @maximize="openSpotlight('leftBottom')"
+        >
           <component
             :is="resolveWidget('leftBottom')"
-            v-if="resolveWidget('leftBottom')"
             :data="getSlotData('leftBottom')"
             :config="getSlotConfig('leftBottom')"
           />
         </ScreenCard>
+        <div v-else class="empty-slot-block"></div>
       </div>
     </div>
 
     <!-- 中间 1 核心插槽列 -->
     <div class="slot-column center-column">
       <div class="slot-item center-item">
-        <ScreenCard :title="getSlotTitle('center')" @maximize="openSpotlight('center')">
+        <ScreenCard
+          v-if="resolveWidget('center')"
+          :title="getSlotTitle('center')"
+          @maximize="openSpotlight('center')"
+        >
           <component
             :is="resolveWidget('center')"
-            v-if="resolveWidget('center')"
             :data="getSlotData('center')"
             :config="getSlotConfig('center')"
           />
         </ScreenCard>
+        <div v-else class="empty-slot-block"></div>
       </div>
     </div>
 
     <!-- 右侧 3 插槽列 -->
     <div class="slot-column side-column">
       <div class="slot-item">
-        <ScreenCard :title="getSlotTitle('rightTop')" @maximize="openSpotlight('rightTop')">
+        <ScreenCard
+          v-if="resolveWidget('rightTop')"
+          :title="getSlotTitle('rightTop')"
+          @maximize="openSpotlight('rightTop')"
+        >
           <component
             :is="resolveWidget('rightTop')"
-            v-if="resolveWidget('rightTop')"
             :data="getSlotData('rightTop')"
             :config="getSlotConfig('rightTop')"
           />
         </ScreenCard>
+        <div v-else class="empty-slot-block"></div>
       </div>
       <div class="slot-item">
-        <ScreenCard :title="getSlotTitle('rightMiddle')" @maximize="openSpotlight('rightMiddle')">
+        <ScreenCard
+          v-if="resolveWidget('rightMiddle')"
+          :title="getSlotTitle('rightMiddle')"
+          @maximize="openSpotlight('rightMiddle')"
+        >
           <component
             :is="resolveWidget('rightMiddle')"
-            v-if="resolveWidget('rightMiddle')"
             :data="getSlotData('rightMiddle')"
             :config="getSlotConfig('rightMiddle')"
           />
         </ScreenCard>
+        <div v-else class="empty-slot-block"></div>
       </div>
       <div class="slot-item">
-        <ScreenCard :title="getSlotTitle('rightBottom')" @maximize="openSpotlight('rightBottom')">
+        <ScreenCard
+          v-if="resolveWidget('rightBottom')"
+          :title="getSlotTitle('rightBottom')"
+          @maximize="openSpotlight('rightBottom')"
+        >
           <component
             :is="resolveWidget('rightBottom')"
-            v-if="resolveWidget('rightBottom')"
             :data="getSlotData('rightBottom')"
             :config="getSlotConfig('rightBottom')"
           />
         </ScreenCard>
+        <div v-else class="empty-slot-block"></div>
       </div>
     </div>
 
@@ -103,27 +131,20 @@ import { ref, computed } from 'vue'
 import type { SlotPosition, SlotConfig } from '@/types/screen'
 import ScreenCard from './ScreenCard.vue'
 import ScreenSpotlight from './ScreenSpotlight.vue'
-import { widgetRegistry, getDefaultSevenSlots } from './widgets'
+import { widgetRegistry, getEmptySevenSlots } from './widgets'
 
 const props = defineProps<{
   layout?: Record<SlotPosition, SlotConfig | null> | null
 }>()
 
-const defaultLayout = getDefaultSevenSlots()
-
-const mergedLayout = computed<Record<SlotPosition, SlotConfig>>(() => {
-  const result = { ...defaultLayout }
+const mergedLayout = computed<Record<SlotPosition, SlotConfig | null>>(() => {
   if (props.layout && typeof props.layout === 'object') {
-    for (const key of Object.keys(defaultLayout) as SlotPosition[]) {
-      if (props.layout[key]) {
-        result[key] = props.layout[key]!
-      }
-    }
+    return props.layout
   }
-  return result
+  return getEmptySevenSlots()
 })
 
-function getSlot(position: SlotPosition): SlotConfig | undefined {
+function getSlot(position: SlotPosition): SlotConfig | null | undefined {
   return mergedLayout.value[position]
 }
 
@@ -139,7 +160,7 @@ function getSlotTitle(position: SlotPosition): string {
   if (slot?.component && widgetRegistry[slot.component]) {
     return widgetRegistry[slot.component].defaultTitle
   }
-  return defaultLayout[position]?.props?.title || '数据监控'
+  return '数据监控'
 }
 
 function getSlotData(position: SlotPosition) {
@@ -220,5 +241,12 @@ function openSpotlight(pos: SlotPosition) {
 
 .center-item {
   height: 100%;
+}
+
+.empty-slot-block {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  background: transparent;
 }
 </style>

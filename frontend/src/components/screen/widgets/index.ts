@@ -143,3 +143,17 @@ export function getDefaultSevenSlots(): Record<SlotPosition, SlotConfig> {
     },
   }
 }
+
+/** 获取纯净的七插槽空白自定义布局（所有插槽初始为 null） */
+export function getEmptySevenSlots(): Record<SlotPosition, SlotConfig | null> {
+  return {
+    leftTop: null,
+    leftMiddle: null,
+    leftBottom: null,
+    center: null,
+    rightTop: null,
+    rightMiddle: null,
+    rightBottom: null,
+  }
+}
+

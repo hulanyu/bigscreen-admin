@@ -119,7 +119,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ScaleBox from '@/components/screen/ScaleBox.vue'
 import ScreenHeader from '@/components/screen/ScreenHeader.vue'
 import ScreenSevenSlots from '@/components/screen/ScreenSevenSlots.vue'
-import { getDefaultSevenSlots } from '@/components/screen/widgets'
+import { getDefaultSevenSlots, getEmptySevenSlots } from '@/components/screen/widgets'
 import { getScreenList, getScreenDetail } from '@/api/screen'
 import type { ScreenPage, SlotPosition, SlotConfig } from '@/types/screen'
 
@@ -201,12 +201,12 @@ const currentScreen = computed(() => {
 
 const currentScreenLayout = computed<Record<SlotPosition, SlotConfig | null>>(() => {
   const cur = currentScreen.value
-  if (!cur || !cur.layout) return getDefaultSevenSlots()
+  if (!cur || !cur.layout) return getEmptySevenSlots()
   if (typeof cur.layout === 'string') {
     try {
       return JSON.parse(cur.layout)
     } catch {
-      return getDefaultSevenSlots()
+      return getEmptySevenSlots()
     }
   }
   return cur.layout

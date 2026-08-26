@@ -56,9 +56,13 @@
             </template>
           </a-dropdown>
 
+          <a-button @click="handleClearAllSlots" ghost style="color: #ff7875; border-color: rgba(255, 77, 79, 0.4)">
+            <template #icon><DeleteOutlined /></template>
+            清空画布
+          </a-button>
           <a-button @click="handleResetPreset" ghost>
             <template #icon><ReloadOutlined /></template>
-            重置默认布局
+            重置预设布局
           </a-button>
           <a-button @click="handlePreview" ghost style="color: #00f0ff; border-color: #00f0ff">
             <template #icon><EyeOutlined /></template>
@@ -476,6 +480,7 @@ import {
   SaveOutlined,
   EyeOutlined,
   ReloadOutlined,
+  DeleteOutlined,
   PlusOutlined,
   DesktopOutlined,
   LineChartOutlined,
@@ -497,7 +502,7 @@ import ScreenHeader from '@/components/screen/ScreenHeader.vue'
 import ScreenCard from '@/components/screen/ScreenCard.vue'
 import ScreenSpotlight from '@/components/screen/ScreenSpotlight.vue'
 import ScreenPublishModal from '@/components/screen/ScreenPublishModal.vue'
-import { widgetRegistry, getDefaultSevenSlots } from '@/components/screen/widgets'
+import { widgetRegistry, getDefaultSevenSlots, getEmptySevenSlots } from '@/components/screen/widgets'
 import { industryTemplates, getTemplateById } from '@/components/screen/templates/industryTemplates'
 
 const route = useRoute()
@@ -507,7 +512,7 @@ const screenId = computed(() => Number(route.params.id) || 1)
 const saving = ref(false)
 const zoomRatio = ref(0.6)
 const inspectorTab = ref<'slot' | 'screen'>('slot')
-const activeSlotKey = ref<SlotPosition | null>('leftTop')
+const activeSlotKey = ref<SlotPosition | null>(null)
 const publishModalVisible = ref(false)
 const screenVersion = ref(1)
 
@@ -520,9 +525,7 @@ const screenInfo = reactive({
   status: 'draft',
 })
 
-const layout = ref<Record<SlotPosition, SlotConfig | null>>({
-  ...getDefaultSevenSlots(),
-})
+const layout = ref<Record<SlotPosition, SlotConfig | null>>(getEmptySevenSlots())
 
 const slotNameMap: Record<SlotPosition, string> = {
   leftTop: '左上一',
@@ -732,23 +735,27 @@ function onDropSlot(e: DragEvent, targetPos: SlotPosition) {
     try {
       const parsed = JSON.parse(rawData)
 
-      // 1. 插槽间相互拖拽 -> 互换位置 (Swap)
-      if (parsed.type === 'SLOT' && parsed.fromSlot) {
-        const fromPos = parsed.fromSlot as SlotPosition
-        if (fromPos === targetPos) return
+        // 1. 插槽间相互拖拽 -> 移动 (Move) 或 对调 (Swap)
+        if (parsed.type === 'SLOT' && parsed.fromSlot) {
+          const fromPos = parsed.fromSlot as SlotPosition
+          if (fromPos === targetPos) return
 
-        const fromContent = layout.value[fromPos] ? { ...layout.value[fromPos]! } : null
-        const targetContent = layout.value[targetPos] ? { ...layout.value[targetPos]! } : null
+          const fromContent = layout.value[fromPos] ? { ...layout.value[fromPos]! } : null
+          const targetContent = layout.value[targetPos] ? { ...layout.value[targetPos]! } : null
 
-        layout.value = {
-          ...layout.value,
-          [fromPos]: targetContent,
-          [targetPos]: fromContent,
+          layout.value = {
+            ...layout.value,
+            [fromPos]: targetContent,
+            [targetPos]: fromContent,
+          }
+          selectSlot(targetPos)
+          if (targetContent) {
+            message.success(`已将 [${slotNameMap[fromPos]}] 与 [${slotNameMap[targetPos]}] 位置对调`)
+          } else {
+            message.success(`已将 [${slotNameMap[fromPos]}] 组件移动至 [${slotNameMap[targetPos]}]`)
+          }
+          return
         }
-        selectSlot(targetPos)
-        message.success(`已将 [${slotNameMap[fromPos]}] 与 [${slotNameMap[targetPos]}] 位置对调`)
-        return
-      }
 
       // 2. 左侧物料库拖拽 -> 装填到目标插槽
       if (parsed.type === 'WIDGET' && parsed.widgetType) {
@@ -829,6 +836,12 @@ function applyIndustryTemplate(tplId: string) {
   message.success(`已一键套用【${tpl.name}】行业模版方案！`)
 }
 
+function handleClearAllSlots() {
+  layout.value = getEmptySevenSlots()
+  activeSlotKey.value = null
+  message.success('已清空画布所有插槽，恢复空白自定义排版')
+}
+
 function handleResetPreset() {
   layout.value = getDefaultSevenSlots()
   message.success('已重置为默认推荐七插槽布局')
@@ -880,17 +893,17 @@ async function fetchScreenData() {
         try {
           layout.value = JSON.parse(res.layout)
         } catch {
-          layout.value = getDefaultSevenSlots()
+          layout.value = getEmptySevenSlots()
         }
       } else {
         layout.value = res.layout
       }
     } else {
-      layout.value = getDefaultSevenSlots()
+      layout.value = getEmptySevenSlots()
     }
   } catch {
-    // 降级使用默认布局
-    layout.value = getDefaultSevenSlots()
+    // 降级使用空白自定义布局
+    layout.value = getEmptySevenSlots()
   }
 }
 
